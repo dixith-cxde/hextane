@@ -23,6 +23,7 @@ import com.google.android.material.color.utilities.SchemeExpressive
 import com.google.android.material.color.utilities.SchemeFidelity
 import com.google.android.material.color.utilities.SchemeTonalSpot
 import com.google.android.material.color.utilities.SchemeVibrant
+import com.google.android.material.color.utilities.TonalPalette
 import dev.hextane.app.data.AppSettings
 import dev.hextane.app.data.Palette
 import dev.hextane.app.data.PaletteStyle
@@ -31,15 +32,37 @@ import dev.hextane.app.data.ThemeMode
 /**
  * A complete Material scheme from a seed color, built with Material's own color utilities
  * (the same math Android uses for wallpaper colors), so every role is defined.
+ *
+ * Every accent (primary, secondary, tertiary and their containers, so icons, shapes, tags and
+ * letter icons too) stays on the palette's own hue. Material's Vibrant and Expressive variants
+ * rotate secondary/tertiary to other hues (Indigo + Expressive came out green and purple);
+ * here the style only changes how colorful the accents are. Backgrounds and surfaces still come
+ * from the style's own neutral palettes, unchanged.
  */
 fun seedScheme(seed: Int, dark: Boolean, style: PaletteStyle): ColorScheme {
     val hct = Hct.fromInt(seed)
-    val s: DynamicScheme = when (style) {
+    val base: DynamicScheme = when (style) {
         PaletteStyle.Tonal -> SchemeTonalSpot(hct, dark, 0.0)
         PaletteStyle.Vibrant -> SchemeVibrant(hct, dark, 0.0)
         PaletteStyle.Expressive -> SchemeExpressive(hct, dark, 0.0)
         PaletteStyle.Fidelity -> SchemeFidelity(hct, dark, 0.0)
     }
+    // Chroma (colorfulness) of primary / secondary / tertiary for each style, all at the seed's hue.
+    val (pc, sc, tc) = when (style) {
+        PaletteStyle.Tonal -> Triple(40.0, 18.0, 28.0)
+        PaletteStyle.Vibrant -> Triple(maxOf(hct.chroma, 72.0), 30.0, 48.0)
+        PaletteStyle.Expressive -> Triple(56.0, 26.0, 40.0)
+        PaletteStyle.Fidelity -> Triple(hct.chroma, maxOf(hct.chroma - 32.0, hct.chroma * 0.5), hct.chroma * 0.75)
+    }
+    val hue = hct.hue
+    val s = DynamicScheme(
+        hct, base.variant, dark, 0.0,
+        TonalPalette.fromHueAndChroma(hue, pc),
+        TonalPalette.fromHueAndChroma(hue, sc),
+        TonalPalette.fromHueAndChroma(hue, tc),
+        base.neutralPalette,
+        base.neutralVariantPalette,
+    )
     val m = MaterialDynamicColors()
     fun c(d: DynamicColor) = Color(d.getArgb(s))
     return darkColorScheme().copy(

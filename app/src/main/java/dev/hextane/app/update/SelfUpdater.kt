@@ -56,8 +56,17 @@ class SelfUpdater(private val app: HextaneApp) {
     private val _state = MutableStateFlow<SelfUpdateState>(SelfUpdateState.Idle)
     val state: StateFlow<SelfUpdateState> = _state.asStateFlow()
 
-    /** Version the user said "Later" to; the sheet stays shut for it until they ask in Settings. */
-    val dismissed = MutableStateFlow<String?>(null)
+    private val prefs = app.getSharedPreferences("self_update", android.content.Context.MODE_PRIVATE)
+
+    /**
+     * Version the user said "Later" to; the sheet stays shut for it (across restarts) until they
+     * ask in Settings or on the Updates tab. A newer version shows the sheet again.
+     */
+    val dismissed = MutableStateFlow(prefs.getString("dismissed", null))
+
+    init {
+        app.appScope.launch { dismissed.collect { prefs.edit().putString("dismissed", it).apply() } }
+    }
 
     val currentVersion: String = runCatching {
         app.packageManager.getPackageInfo(app.packageName, 0).versionName
