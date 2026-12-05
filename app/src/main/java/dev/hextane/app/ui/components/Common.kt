@@ -56,6 +56,27 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.util.Locale
 
+/**
+ * The switch used everywhere: a check in the thumb when on, drawn in the theme's accent colour
+ * (rather than the default near-black), so it reads light and matches the palette.
+ */
+@Composable
+fun HexSwitch(checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+    val c = MaterialTheme.colorScheme
+    androidx.compose.material3.Switch(
+        checked = checked,
+        onCheckedChange = onChange,
+        enabled = enabled,
+        colors = androidx.compose.material3.SwitchDefaults.colors(
+            checkedIconColor = c.primary,
+            disabledCheckedIconColor = c.primary.copy(alpha = 0.38f),
+        ),
+        thumbContent = if (checked) {
+            { Icon(painterResource(Symbols.Check), null, Modifier.size(androidx.compose.material3.SwitchDefaults.IconSize)) }
+        } else null,
+    )
+}
+
 /** Section title above a group of rows. */
 @Composable
 fun Header(text: String, modifier: Modifier = Modifier) = Text(

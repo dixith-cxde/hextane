@@ -289,7 +289,7 @@ fun AppDetailScreen(appId: String, onClose: () -> Unit) {
                         leadingContent = { RoundIcon(Symbols.Science, tertiary = true) },
                         supportingContent = { Text("Offer beta, rc and other pre-release builds as updates") },
                         trailingContent = {
-                            Switch(app.includePreReleases, onCheckedChange = { on ->
+                            dev.hextane.app.ui.components.HexSwitch(app.includePreReleases, onChange = { on ->
                                 hextane.store.edit(app.id) { it.copy(options = it.options + ("includePreReleases" to on.toString())) }; recheck()
                             })
                         },
@@ -301,7 +301,7 @@ fun AppDetailScreen(appId: String, onClose: () -> Unit) {
                         leadingContent = { RoundIcon(Symbols.Notifications) },
                         supportingContent = { Text("Show new releases without offering to install them") },
                         trailingContent = {
-                            Switch(app.flag("trackOnly"), onCheckedChange = { on ->
+                            dev.hextane.app.ui.components.HexSwitch(app.flag("trackOnly"), onChange = { on ->
                                 hextane.store.edit(app.id) { it.copy(options = it.options + ("trackOnly" to on.toString())) }
                             })
                         },

@@ -78,7 +78,7 @@ fun OnboardingScreen(onStart: () -> Unit, onImportObtainium: () -> Unit) {
                 Point(Symbols.Code, "Any public source", "GitHub, GitLab, Codeberg, F-Droid, IzzyOnDroid and pages with APK links. No accounts or keys.")
                 Point(Symbols.Update, "Updates, pre-releases too", "Hextane checks in the background and tells you when something new is out.")
                 Point(Symbols.InstallMobile, "You stay in control", "Android asks before every install, and downloads are checked against their published checksums.")
-                Point(Symbols.SwapHoriz, "Coming from Obtainium?", "Export your apps in Obtainium (Settings → Export) and import the file here.", tertiary = true)
+                Point(Symbols.SwapHoriz, "Coming from Obtainium?", "Bring your apps along: export them from Obtainium's Import/Export tab and import the file here. We'll walk you through it.", tertiary = true)
             }
             Spacer(Modifier.height(24.dp))
         }

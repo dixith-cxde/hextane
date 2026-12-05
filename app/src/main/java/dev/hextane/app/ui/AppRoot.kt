@@ -111,6 +111,7 @@ fun AppRoot(activity: MainActivity) {
     // First launch (nothing tracked yet): one welcome page. Existing users skip it.
     val prefs = remember { context.getSharedPreferences("store", Context.MODE_PRIVATE) }
     var onboarded by remember { mutableStateOf(prefs.getBoolean("onboarded", false) || apps.isNotEmpty()) }
+    val onboardedThisSession = remember { !onboarded }
     fun finishOnboarding() { onboarded = true; prefs.edit().putBoolean("onboarded", true).apply() }
     fun added(message: String) {
         overlay = null
@@ -262,7 +263,9 @@ fun AppRoot(activity: MainActivity) {
             onImported = { n -> added(if (n == 1) "1 app imported" else "$n apps imported") },
         )
 
-        if (onboarded) SelfUpdatePrompt()
+        // Not on the very first launch: someone who just installed Hextane doesn't need an update
+        // prompt over the welcome page or the import dialog. It shows from the next launch on.
+        if (onboarded && !onboardedThisSession) SelfUpdatePrompt()
 
         androidx.compose.animation.AnimatedVisibility(
             visible = !onboarded,

@@ -265,7 +265,7 @@ fun SettingsScreen(bottomPadding: Dp, modifier: Modifier = Modifier) {
                 onClick = importFile,
                 shapes = ListItemDefaults.segmentedShapes(0, 3), colors = groupedItemColors(),
                 leadingContent = { RoundIcon(Symbols.FileOpen, tertiary = true) },
-                supportingContent = { Text("An Obtainium export (Obtainium → Settings → Export), a Hextane backup or a list of links") },
+                supportingContent = { Text("An Obtainium export (its Import/Export tab → Export), a Hextane backup or a list of links") },
             ) { Text("Import from Obtainium or a backup") }
             Gap()
             SegmentedListItem(
@@ -336,16 +336,8 @@ fun SettingsScreen(bottomPadding: Dp, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun CheckSwitch(checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
-    Switch(
-        checked = checked,
-        onCheckedChange = onChange,
-        enabled = enabled,
-        thumbContent = if (checked) {
-            { Icon(painterResource(Symbols.Check), null, Modifier.size(SwitchDefaults.IconSize)) }
-        } else null,
-    )
-}
+private fun CheckSwitch(checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) =
+    dev.hextane.app.ui.components.HexSwitch(checked, enabled, onChange)
 
 /** A 0..1 circle with as many points as the cookie, so the morph is smooth. */
 private val Circle = RoundedPolygon.circle(numVertices = 9)

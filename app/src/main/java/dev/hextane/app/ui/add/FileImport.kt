@@ -7,6 +7,31 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.toShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import dev.hextane.app.ui.components.Symbols
 import androidx.compose.ui.platform.LocalContext
 import dev.hextane.app.data.Backup
 import dev.hextane.app.hextane
@@ -27,7 +52,59 @@ fun rememberImportFile(onDone: (String) -> Unit = LocalMessage.current): () -> U
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) context.hextane.appScope.launch { onDone(importFrom(context, uri)) }
     }
-    return remember(launcher) { { launcher.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*")) } }
+    // First explain where the file comes from, then pick it.
+    var explaining by remember { mutableStateOf(false) }
+    if (explaining) ObtainiumHowTo(
+        onDismiss = { explaining = false },
+        onSelect = {
+            explaining = false
+            launcher.launch(arrayOf("application/json", "text/plain", "application/octet-stream", "*/*"))
+        },
+    )
+    return remember(launcher) { { explaining = true } }
+}
+
+/** How to get the file out of Obtainium, with the button that opens the file picker. */
+@Composable
+private fun ObtainiumHowTo(onDismiss: () -> Unit, onSelect: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(painterResource(Symbols.FileOpen), null) },
+        title = { Text("Import from Obtainium") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text("First export your apps from Obtainium, then pick that file here.", style = MaterialTheme.typography.bodyMedium)
+                Step(1, "Open Obtainium and go to the Import/Export tab")
+                Step(2, "Tap Export and save the file (obtainium-export-….json)")
+                Step(3, "Come back here and tap Select file")
+                Text(
+                    "Your apps come over with their package names and settings like pre-releases and APK filters. " +
+                        "Hextane backups and text files of links work here too.",
+                    style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant,
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = onSelect, shapes = ButtonDefaults.shapes()) {
+                Icon(painterResource(Symbols.FileOpen), null, Modifier.size(ButtonDefaults.IconSize))
+                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                Text("Select file")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+@Composable
+private fun Step(n: Int, text: String) {
+    val c = MaterialTheme.colorScheme
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.size(28.dp).background(c.primaryContainer, MaterialShapes.Cookie9Sided.toShape()), contentAlignment = Alignment.Center) {
+            Text("$n", style = MaterialTheme.typography.labelLarge, color = c.onPrimaryContainer)
+        }
+        Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+    }
 }
 
 private suspend fun importFrom(context: Context, uri: Uri): String {

@@ -22,6 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeFlexibleTopAppBar
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
@@ -88,7 +89,7 @@ fun AppsScreen(
     val states by hextane.installer.states.collectAsStateWithLifecycle()
     val actions = rememberAppActions()
     val scope = rememberCoroutineScope()
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     var sort by rememberSaveable { mutableStateOf(SortOrder.Name) }
     var filter by rememberSaveable { mutableStateOf(StatusFilter.All) }
@@ -124,22 +125,28 @@ fun AppsScreen(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = pageColor(),
         topBar = {
-            LargeFlexibleTopAppBar(
-                // The home page carries the app's name and mark.
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Icon(painterResource(Symbols.Hextane), null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.primary)
-                        Text("Hextane")
-                    }
-                },
-                subtitle = {
-                    Text(
-                        when {
-                            apps.isEmpty() -> "Your apps, straight from the source"
-                            updateCount > 0 -> "${apps.size} tracked · $updateCount update${if (updateCount == 1) "" else "s"}"
-                            else -> "${apps.size} tracked · all up to date"
-                        },
+            // The home page: a compact bar at the top with the app's mark and name, and the summary
+            // line right under it (no large collapsing title).
+            TopAppBar(
+                navigationIcon = {
+                    Icon(
+                        painterResource(Symbols.Hextane), null,
+                        Modifier.padding(start = 16.dp, end = 4.dp).size(26.dp), tint = MaterialTheme.colorScheme.primary,
                     )
+                },
+                title = {
+                    Column {
+                        Text("Hextane", style = MaterialTheme.typography.titleMediumEmphasized)
+                        Text(
+                            when {
+                                apps.isEmpty() -> "Your apps, straight from the source"
+                                updateCount > 0 -> "${apps.size} tracked · $updateCount update${if (updateCount == 1) "" else "s"}"
+                                else -> "${apps.size} tracked · all up to date"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 },
                 actions = {
                     if (apps.isNotEmpty()) {

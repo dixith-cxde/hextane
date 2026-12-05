@@ -50,21 +50,7 @@ fun OptionRow(
                 modifier = modifier,
                 supportingContent = { Text(spec.description) },
                 trailingContent = {
-                    Switch(
-                        checked = checked,
-                        onCheckedChange = { onValueChange(it.toString()) },
-                        thumbContent = if (checked) {
-                            {
-                                Icon(
-                                    painterResource(Symbols.Check),
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SwitchDefaults.IconSize),
-                                )
-                            }
-                        } else {
-                            null
-                        },
-                    )
+                    dev.hextane.app.ui.components.HexSwitch(checked) { onValueChange(it.toString()) }
                 },
             ) { Text(spec.title) }
         }
