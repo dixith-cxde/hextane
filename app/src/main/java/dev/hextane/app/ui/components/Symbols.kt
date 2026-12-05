@@ -8,7 +8,13 @@ import dev.hextane.app.R
  * "Fill" variants mark the selected state.
  */
 object Symbols {
+    /** The Hextane mark itself, no background (nav bar, header, notifications). */
+    @DrawableRes val Hextane = R.drawable.ic_hextane
     @DrawableRes val Add = R.drawable.ms_add
+    @DrawableRes val FileOpen = R.drawable.ms_file_open
+    @DrawableRes val Save = R.drawable.ms_save
+    @DrawableRes val SortByAlpha = R.drawable.ms_sort_by_alpha
+    @DrawableRes val SwapHoriz = R.drawable.ms_swap_horiz
     @DrawableRes val Android = R.drawable.ms_android
     @DrawableRes val ArrowBack = R.drawable.ms_arrow_back
     @DrawableRes val Bolt = R.drawable.ms_bolt

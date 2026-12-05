@@ -16,7 +16,8 @@ Hextane checks public sources for new releases (pre-releases too), downloads the
 - App icons from the installed app, the repository (fastlane metadata, launcher mipmaps) or F-Droid
 - Sort and filter menus (name, added, latest release, status; source)
 - Automatic source detection from pasted URLs, with manual source override
-- Four ways to add apps: paste a URL, search GitHub repositories, paste a list of URLs, or import a GitHub user's starred repositories
+- Ways to add apps: paste or share a URL, search GitHub repositories, paste a list of URLs, import a GitHub user's starred repositories, or import an Obtainium export
+- Back up and restore your apps and their settings as a JSON file
 - Per-source and shared options including pre-release tracking, APK include/exclude regex filters and CPU architecture matching
 - Material 3 Expressive interface: light/dark/pure black, dynamic wallpaper color, or one of 13 palettes in four styles
 

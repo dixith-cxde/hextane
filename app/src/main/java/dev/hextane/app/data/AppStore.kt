@@ -45,7 +45,7 @@ class AppStore(private val context: Context, private val scope: CoroutineScope) 
     fun contains(url: String): Boolean = _apps.value.any { it.url.equals(url, ignoreCase = true) }
 
     /** Adds the app unless one with the same URL is already tracked. Returns it if added. */
-    fun add(source: DetectedSource, name: String, options: Map<String, String>): TrackedApp? {
+    fun add(source: DetectedSource, name: String, options: Map<String, String>, packageName: String? = null): TrackedApp? {
         if (contains(source.url)) return null
         val app = TrackedApp(
             id = source.url.lowercase(),
@@ -56,13 +56,30 @@ class AppStore(private val context: Context, private val scope: CoroutineScope) 
             options = options,
             addedAt = System.currentTimeMillis(),
             // F-Droid knows the package up front.
-            packageName = source.id.takeIf { source.type == SourceType.FDroid },
+            packageName = packageName ?: source.id.takeIf { source.type == SourceType.FDroid },
         )
         _apps.update { it + app }
         save()
         refreshInstalled()
         return app
     }
+
+    /** Puts back apps from a Hextane backup, skipping links already tracked. Returns how many were added. */
+    fun restore(list: List<TrackedApp>): Int {
+        val fresh = list.filterNot { contains(it.url) }.distinctBy { it.url.lowercase() }
+        if (fresh.isEmpty()) return 0
+        _apps.update { it + fresh }
+        save()
+        refreshInstalled()
+        return fresh.size
+    }
+
+    /** Everything Hextane tracks, as a JSON backup file. */
+    fun backupJson(): String = org.json.JSONObject()
+        .put("hextane", 1)
+        .put("exported", System.currentTimeMillis())
+        .put("apps", JSONArray().apply { _apps.value.forEach { put(it.toJson()) } })
+        .toString(2)
 
     fun remove(id: String) {
         _apps.update { list -> list.filterNot { it.id == id } }

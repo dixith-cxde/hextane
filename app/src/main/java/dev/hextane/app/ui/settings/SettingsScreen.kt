@@ -77,6 +77,8 @@ import dev.hextane.app.hextane
 import dev.hextane.app.install.canInstallApks
 import dev.hextane.app.install.installPermissionIntent
 import dev.hextane.app.ui.apps.rememberAppActions
+import dev.hextane.app.ui.add.rememberExportBackup
+import dev.hextane.app.ui.add.rememberImportFile
 import dev.hextane.app.ui.components.ConnectedGroup
 import dev.hextane.app.ui.components.Gap
 import dev.hextane.app.ui.components.Header
@@ -247,21 +249,40 @@ fun SettingsScreen(bottomPadding: Dp, modifier: Modifier = Modifier) {
             Header("Installing")
             SegmentedListItem(
                 onClick = { if (!canInstall) installPerm.launch(context.installPermissionIntent()) },
-                shapes = ListItemDefaults.segmentedShapes(0, 2), colors = groupedItemColors(),
+                shapes = ListItemDefaults.segmentedShapes(0, 1), colors = groupedItemColors(),
                 leadingContent = { RoundIcon(Symbols.InstallMobile) },
                 supportingContent = { Text(if (canInstall) "Allowed · Hextane can install APKs" else "Not allowed yet · tap to allow") },
                 trailingContent = if (canInstall) {
                     { Icon(painterResource(Symbols.CheckCircleFill), null, tint = c.primary) }
                 } else null,
             ) { Text("Install unknown apps") }
+
+            // ---------- Import and export
+            Header("Import and export")
+            val importFile = rememberImportFile()
+            val exportBackup = rememberExportBackup()
+            SegmentedListItem(
+                onClick = importFile,
+                shapes = ListItemDefaults.segmentedShapes(0, 3), colors = groupedItemColors(),
+                leadingContent = { RoundIcon(Symbols.FileOpen, tertiary = true) },
+                supportingContent = { Text("An Obtainium export (Obtainium → Settings → Export), a Hextane backup or a list of links") },
+            ) { Text("Import from Obtainium or a backup") }
+            Gap()
+            SegmentedListItem(
+                onClick = exportBackup,
+                enabled = apps.isNotEmpty(),
+                shapes = ListItemDefaults.segmentedShapes(1, 3), colors = groupedItemColors(),
+                leadingContent = { RoundIcon(Symbols.Save) },
+                supportingContent = { Text("Saves your ${apps.size} apps with their settings to a file") },
+            ) { Text("Back up to a file") }
             Gap()
             SegmentedListItem(
                 onClick = { if (apps.isNotEmpty()) actions.share(app.store.exportText()) },
                 enabled = apps.isNotEmpty(),
-                shapes = ListItemDefaults.segmentedShapes(1, 2), colors = groupedItemColors(),
+                shapes = ListItemDefaults.segmentedShapes(2, 3), colors = groupedItemColors(),
                 leadingContent = { RoundIcon(Symbols.Share) },
-                supportingContent = { Text("Share your ${apps.size} links as a list; import it with \"Import from URL list\"") },
-            ) { Text("Export app list") }
+                supportingContent = { Text("Send the links as plain text") },
+            ) { Text("Share app list") }
 
             // ---------- Hextane itself
             Header("Hextane")

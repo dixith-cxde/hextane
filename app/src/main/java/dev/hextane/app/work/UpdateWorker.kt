@@ -75,7 +75,7 @@ class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             val n = NotificationCompat.Builder(context, CHANNEL)
-                .setSmallIcon(R.drawable.ms_install_mobile)
+                .setSmallIcon(R.drawable.ic_hextane)
                 .setContentTitle("Tap to finish installing $label")
                 .setContentText("Android needs your OK for this one")
                 .setContentIntent(pi)
@@ -98,7 +98,7 @@ class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             )
             val title = if (names.size == 1) "${names[0]} has an update" else "${names.size} updates available"
             val n = NotificationCompat.Builder(context, CHANNEL)
-                .setSmallIcon(R.drawable.ms_update)
+                .setSmallIcon(R.drawable.ic_hextane)
                 .setContentTitle(title)
                 .setContentText(names.joinToString(", "))
                 .setStyle(NotificationCompat.BigTextStyle().bigText(names.joinToString(", ")))

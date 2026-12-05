@@ -64,7 +64,8 @@ import kotlin.math.roundToInt
 enum class Tab(val label: String, @DrawableRes val icon: Int, @DrawableRes val selectedIcon: Int) {
     Apps("Apps", Symbols.GridView, Symbols.GridViewFill),
     Updates("Updates", Symbols.Update, Symbols.UpdateFill),
-    Settings("Settings", Symbols.Settings, Symbols.SettingsFill),
+    // Settings is "Hextane itself": its tab shows the app's own mark.
+    Settings("Settings", Symbols.Hextane, Symbols.Hextane),
 }
 
 private val BarHeight = 64.dp

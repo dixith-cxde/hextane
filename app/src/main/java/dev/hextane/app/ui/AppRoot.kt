@@ -58,6 +58,10 @@ import dev.hextane.app.ui.add.AddAppScreen
 import dev.hextane.app.ui.add.GitHubStarsScreen
 import dev.hextane.app.ui.add.ImportUrlListSheet
 import dev.hextane.app.ui.add.SearchSourcesScreen
+import dev.hextane.app.ui.add.LocalMessage
+import dev.hextane.app.ui.add.rememberImportFile
+import dev.hextane.app.ui.onboarding.OnboardingScreen
+import androidx.compose.runtime.CompositionLocalProvider
 import dev.hextane.app.ui.apps.AddShortcut
 import dev.hextane.app.ui.apps.AppDetailScreen
 import dev.hextane.app.ui.apps.AppsScreen
@@ -100,6 +104,14 @@ fun AppRoot(activity: MainActivity) {
     var collapsed by remember { mutableStateOf(false) }
 
     fun goTo(tab: Tab) = scope.launch { pager.animateScrollToPage(tab.ordinal, animationSpec = pageSpec) }
+    fun goToApps() { goTo(Tab.Apps) }
+    val showMessage: (String) -> Unit = { msg -> scope.launch { snackbar.showSnackbar(msg) } }
+    val importFile = rememberImportFile { msg -> overlay = null; goToApps(); showMessage(msg) }
+
+    // First launch (nothing tracked yet): one welcome page. Existing users skip it.
+    val prefs = remember { context.getSharedPreferences("store", Context.MODE_PRIVATE) }
+    var onboarded by remember { mutableStateOf(prefs.getBoolean("onboarded", false) || apps.isNotEmpty()) }
+    fun finishOnboarding() { onboarded = true; prefs.edit().putBoolean("onboarded", true).apply() }
     fun added(message: String) {
         overlay = null
         showUrlList = false
@@ -113,6 +125,7 @@ fun AppRoot(activity: MainActivity) {
             AddShortcut.Search -> overlay = Overlay.Search
             AddShortcut.Stars -> overlay = Overlay.Stars
             AddShortcut.List -> showUrlList = true
+            AddShortcut.File -> importFile()
         }
     }
 
@@ -147,6 +160,7 @@ fun AppRoot(activity: MainActivity) {
 
     BackHandler(enabled = pager.currentPage != 0 && overlay == null && !menuOpen) { goTo(Tab.Apps) }
 
+    CompositionLocalProvider(LocalMessage provides showMessage) {
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         HorizontalPager(
             state = pager,
@@ -206,6 +220,11 @@ fun AppRoot(activity: MainActivity) {
                 icon = { Icon(painterResource(Symbols.Star), null) },
                 text = { Text("Import GitHub stars") },
             )
+            FloatingActionButtonMenuItem(
+                onClick = { openAdd(AddShortcut.File) },
+                icon = { Icon(painterResource(Symbols.FileOpen), null) },
+                text = { Text("Import from Obtainium") },
+            )
         }
 
         val slide = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
@@ -243,6 +262,18 @@ fun AppRoot(activity: MainActivity) {
             onImported = { n -> added(if (n == 1) "1 app imported" else "$n apps imported") },
         )
 
-        SelfUpdatePrompt()
+        if (onboarded) SelfUpdatePrompt()
+
+        androidx.compose.animation.AnimatedVisibility(
+            visible = !onboarded,
+            enter = fadeIn(fade),
+            exit = fadeOut(fade) + slideOutVertically(slide) { it / 6 },
+        ) {
+            OnboardingScreen(
+                onStart = ::finishOnboarding,
+                onImportObtainium = { finishOnboarding(); importFile() },
+            )
+        }
+    }
     }
 }

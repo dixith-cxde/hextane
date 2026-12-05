@@ -91,12 +91,7 @@ fun UpdatesScreen(bottomPadding: Dp, onOpen: (TrackedApp) -> Unit, onShowSelfUpd
         topBar = {
             LargeFlexibleTopAppBar(
                 title = { Text("Updates") },
-                subtitle = { Text(if (refreshing) "Checking ${checking.size} app${if (checking.size == 1) "" else "s"}…" else "Last checked ${ago(checkedAt)}") },
-                actions = {
-                    IconButton(onClick = ::checkAll, enabled = !refreshing && apps.isNotEmpty(), shapes = IconButtonDefaults.shapes()) {
-                        if (refreshing) LoadingIndicator(Modifier.size(24.dp)) else Icon(painterResource(Symbols.Refresh), "Check for updates")
-                    }
-                },
+                subtitle = { Text(if (refreshing) "Checking ${checking.size} app${if (checking.size == 1) "" else "s"}…" else "Last checked ${ago(checkedAt)} · pull down to check") },
                 scrollBehavior = scrollBehavior,
                 colors = pageTopBarColors(),
             )

@@ -72,7 +72,7 @@ enum class SortOrder(val label: String) { Name("Name"), Added("Recently added"),
 enum class StatusFilter(val label: String) { All("All apps"), Updates("Has update"), Installed("Installed"), NotInstalled("Not installed") }
 
 /** Which flow the empty state's shortcuts open. */
-enum class AddShortcut { Url, Search, Stars, List }
+enum class AddShortcut { Url, Search, Stars, List, File }
 
 @Composable
 fun AppsScreen(
@@ -125,11 +125,17 @@ fun AppsScreen(
         containerColor = pageColor(),
         topBar = {
             LargeFlexibleTopAppBar(
-                title = { Text("Apps") },
+                // The home page carries the app's name and mark.
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Icon(painterResource(Symbols.Hextane), null, Modifier.size(30.dp), tint = MaterialTheme.colorScheme.primary)
+                        Text("Hextane")
+                    }
+                },
                 subtitle = {
                     Text(
                         when {
-                            apps.isEmpty() -> "Nothing tracked yet"
+                            apps.isEmpty() -> "Your apps, straight from the source"
                             updateCount > 0 -> "${apps.size} tracked · $updateCount update${if (updateCount == 1) "" else "s"}"
                             else -> "${apps.size} tracked · all up to date"
                         },
@@ -139,14 +145,6 @@ fun AppsScreen(
                     if (apps.isNotEmpty()) {
                         IconButton(onClick = { searching = !searching; if (!searching) query.clearText() }, shapes = IconButtonDefaults.shapes()) {
                             Icon(painterResource(if (searching) Symbols.Close else Symbols.Search), if (searching) "Close search" else "Search")
-                        }
-                        IconButton(
-                            onClick = { scope.launch { hextane.store.checkAll() } },
-                            enabled = !refreshing,
-                            shapes = IconButtonDefaults.shapes(),
-                        ) {
-                            if (refreshing) LoadingIndicator(Modifier.size(24.dp))
-                            else Icon(painterResource(Symbols.Refresh), "Check for updates")
                         }
                     }
                 },
@@ -185,33 +183,12 @@ fun AppsScreen(
                     )
                 }
                 item(key = "filters") {
-                    val sources = apps.map { it.source }.distinct()
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
-                    ) {
-                        item {
-                            DropdownChip(
-                                icon = Symbols.SwapVert, title = "Sort by",
-                                options = SortOrder.entries.map { ChipOption(it, it.label) },
-                                selected = sort, default = SortOrder.Name, onSelect = { sort = it },
-                            )
-                        }
-                        item {
-                            DropdownChip(
-                                icon = Symbols.FilterList, title = "Show",
-                                options = StatusFilter.entries.map { ChipOption(it, it.label) },
-                                selected = filter, default = StatusFilter.All, onSelect = { filter = it },
-                            )
-                        }
-                        if (sources.size > 1) item {
-                            DropdownChip<SourceType?>(
-                                icon = Symbols.Category, title = "Source",
-                                options = listOf(ChipOption<SourceType?>(null, "All sources")) + sources.map { ChipOption<SourceType?>(it, it.label, sourceIcon(it)) },
-                                selected = source, default = null, onSelect = { source = it },
-                            )
-                        }
-                    }
+                    FilterSortBar(
+                        filter = filter, source = source, sort = sort,
+                        sources = apps.map { it.source }.distinct(),
+                        onFilter = { f, src -> filter = f; source = src },
+                        onSort = { sort = it },
+                    )
                 }
                 if (visible.isEmpty()) {
                     item(key = "none") {
@@ -324,6 +301,7 @@ private fun EmptyApps(modifier: Modifier, onAdd: (AddShortcut) -> Unit) {
                 Shortcut(Symbols.Link, "Paste a link") { onAdd(AddShortcut.Url) }
                 Shortcut(Symbols.Search, "Search GitHub") { onAdd(AddShortcut.Search) }
                 Shortcut(Symbols.Star, "Import stars") { onAdd(AddShortcut.Stars) }
+                Shortcut(Symbols.FileOpen, "Import from Obtainium") { onAdd(AddShortcut.File) }
             }
         }
         Text(
