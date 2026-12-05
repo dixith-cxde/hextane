@@ -1,15 +1,15 @@
-package dev.nodus.app.ui
+package dev.hextane.app.ui
 
 import androidx.annotation.DrawableRes
-import dev.nodus.app.ui.components.Symbols
+import dev.hextane.app.ui.components.Symbols
 import androidx.compose.ui.res.painterResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.graphics.graphicsLayer
-import dev.nodus.app.ui.add.SearchSourcesScreen
-import dev.nodus.app.ui.add.ImportUrlListSheet
-import dev.nodus.app.ui.add.GitHubStarsScreen
+import dev.hextane.app.ui.add.SearchSourcesScreen
+import dev.hextane.app.ui.add.ImportUrlListSheet
+import dev.hextane.app.ui.add.GitHubStarsScreen
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.material3.ToggleFloatingActionButtonDefaults
@@ -76,11 +76,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
-import dev.nodus.app.data.AppStore
-import dev.nodus.app.ui.add.AddAppScreen
-import dev.nodus.app.ui.apps.AppsScreen
-import dev.nodus.app.ui.settings.SettingsScreen
-import dev.nodus.app.ui.updates.UpdatesScreen
+import dev.hextane.app.data.AppStore
+import dev.hextane.app.ui.add.AddAppScreen
+import dev.hextane.app.ui.apps.AppsScreen
+import dev.hextane.app.ui.settings.SettingsScreen
+import dev.hextane.app.ui.updates.UpdatesScreen
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 

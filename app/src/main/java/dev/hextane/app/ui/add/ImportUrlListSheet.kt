@@ -1,4 +1,4 @@
-package dev.nodus.app.ui.add
+package dev.hextane.app.ui.add
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,9 +16,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.nodus.app.data.AppStore
-import dev.nodus.app.data.SourceDetector
-import dev.nodus.app.data.SourceOptions
+import dev.hextane.app.data.AppStore
+import dev.hextane.app.data.SourceDetector
+import dev.hextane.app.data.SourceOptions
 import kotlinx.coroutines.launch
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.SheetValue

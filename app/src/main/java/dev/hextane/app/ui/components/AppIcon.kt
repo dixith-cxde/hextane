@@ -1,4 +1,4 @@
-package dev.nodus.app.ui.components
+package dev.hextane.app.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box

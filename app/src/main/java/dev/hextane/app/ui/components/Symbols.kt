@@ -1,7 +1,7 @@
-package dev.nodus.app.ui.components
+package dev.hextane.app.ui.components
 
 import androidx.annotation.DrawableRes
-import dev.nodus.app.R
+import dev.hextane.app.R
 
 /**
  * Material Symbols (Rounded, weight 400) as vector drawables from

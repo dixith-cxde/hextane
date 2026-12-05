@@ -1,9 +1,9 @@
-package dev.nodus.app.ui.settings
+package dev.hextane.app.ui.settings
 
-import dev.nodus.app.ui.components.Symbols
+import dev.hextane.app.ui.components.Symbols
 import androidx.compose.ui.res.painterResource
-import dev.nodus.app.ui.components.pageColor
-import dev.nodus.app.ui.components.groupedItemColors
+import dev.hextane.app.ui.components.pageColor
+import dev.hextane.app.ui.components.groupedItemColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,7 +15,7 @@ import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import dev.nodus.app.ui.components.pageTopBarColors
+import dev.hextane.app.ui.components.pageTopBarColors
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults

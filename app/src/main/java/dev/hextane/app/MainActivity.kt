@@ -1,4 +1,4 @@
-package dev.nodus.app
+package dev.hextane.app
 
 import android.content.Context
 import android.os.Bundle
@@ -10,8 +10,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
-import dev.nodus.app.ui.AppRoot
-import dev.nodus.app.ui.theme.NodusTheme
+import dev.hextane.app.ui.AppRoot
+import dev.hextane.app.ui.theme.HextaneTheme
 
 private const val PREFS = "settings"
 private const val KEY_DYNAMIC_COLOR = "dynamic_color"
@@ -23,7 +23,7 @@ class MainActivity : ComponentActivity() {
         val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         setContent {
             var dynamicColor by remember { mutableStateOf(prefs.getBoolean(KEY_DYNAMIC_COLOR, true)) }
-            NodusTheme(dynamicColor = dynamicColor) {
+            HextaneTheme(dynamicColor = dynamicColor) {
                 AppRoot(
                     dynamicColor = dynamicColor,
                     onDynamicColorChange = {

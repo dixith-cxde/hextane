@@ -1,32 +1,42 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
 
 android {
-    namespace = "dev.nodus.app"
+    namespace = "dev.hextane.app"
     compileSdk = 37
     compileSdkMinor = 2
 
     defaultConfig {
-        applicationId = "dev.nodus.app"
+        applicationId = "dev.hextane.app"
         minSdk = 26
         targetSdk = 36
         // CI passes these from the release tag and run number; local builds use the defaults.
-        versionCode = System.getenv("NODUS_VERSION_CODE")?.toIntOrNull() ?: 1
-        versionName = System.getenv("NODUS_VERSION_NAME") ?: "0.1.0"
+        versionCode = System.getenv("HEXTANE_VERSION_CODE")?.toIntOrNull() ?: 1
+        versionName = System.getenv("HEXTANE_VERSION_NAME") ?: "0.1.0"
     }
 
-    // Release signing comes only from environment variables (set by the GitHub Actions
-    // workflow from repository secrets). Nothing secret is stored in the repo.
-    val releaseKeystore = System.getenv("NODUS_KEYSTORE")?.let { file(it) }?.takeIf { it.exists() }
+    // Release signing. Locally it comes from keystore.properties (created by
+    // scripts/setup-signing.sh, gitignored); in CI from environment variables the
+    // workflow fills from repository secrets. Nothing secret is stored in the repo.
+    val signingProps = Properties().apply {
+        val f = rootProject.file("keystore.properties")
+        if (f.exists()) f.inputStream().use { load(it) }
+    }
+    fun signingValue(prop: String, env: String): String? =
+        signingProps.getProperty(prop)?.takeIf { it.isNotBlank() } ?: System.getenv(env)
+
+    val releaseKeystore = signingValue("storeFile", "HEXTANE_KEYSTORE")?.let { file(it) }?.takeIf { it.exists() }
     signingConfigs {
         if (releaseKeystore != null) {
             create("release") {
                 storeFile = releaseKeystore
-                storePassword = System.getenv("NODUS_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("NODUS_KEY_ALIAS")
-                keyPassword = System.getenv("NODUS_KEY_PASSWORD")
+                storePassword = signingValue("storePassword", "HEXTANE_KEYSTORE_PASSWORD")
+                keyAlias = signingValue("keyAlias", "HEXTANE_KEY_ALIAS")
+                keyPassword = signingValue("keyPassword", "HEXTANE_KEY_PASSWORD")
             }
         }
     }

@@ -61,20 +61,20 @@ jobs:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
-          echo "NODUS_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          echo "HEXTANE_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
       - name: Build signed release APK
         env:
-          NODUS_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          NODUS_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          NODUS_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          NODUS_VERSION_CODE: ${{ github.run_number }}
+          HEXTANE_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          HEXTANE_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          HEXTANE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          HEXTANE_VERSION_CODE: ${{ github.run_number }}
         run: |
-          export NODUS_VERSION_NAME="${TAG#v}"
+          export HEXTANE_VERSION_NAME="${TAG#v}"
           ./gradlew :app:assembleRelease --no-configuration-cache
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk "dist/Nodus-${TAG}.apk"
-          (cd dist && sha256sum "Nodus-${TAG}.apk" > "Nodus-${TAG}.apk.sha256")
+          cp app/build/outputs/apk/release/app-release.apk "dist/Hextane-${TAG}.apk"
+          (cd dist && sha256sum "Hextane-${TAG}.apk" > "Hextane-${TAG}.apk.sha256")
 
       - name: Remove keystore
         if: always()
@@ -84,7 +84,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          args=(--generate-notes --title "Nodus ${TAG}" --target "$GITHUB_SHA")
+          args=(--generate-notes --title "Hextane ${TAG}" --target "$GITHUB_SHA")
           case "$TAG" in *-*) args+=(--prerelease) ;; esac
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/* --clobber

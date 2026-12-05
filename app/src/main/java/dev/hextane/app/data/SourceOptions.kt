@@ -1,4 +1,4 @@
-package dev.nodus.app.data
+package dev.hextane.app.data
 
 /** One setting shown on the Add app page. Values are stored as strings keyed by [key]. */
 sealed interface OptionSpec {

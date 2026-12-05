@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Nodus"
+rootProject.name = "Hextane"
 include(":app")

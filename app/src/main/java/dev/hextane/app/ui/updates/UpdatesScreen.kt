@@ -1,9 +1,9 @@
-package dev.nodus.app.ui.updates
+package dev.hextane.app.ui.updates
 
-import dev.nodus.app.ui.components.Symbols
+import dev.hextane.app.ui.components.Symbols
 import androidx.compose.ui.res.painterResource
-import dev.nodus.app.ui.components.pageColor
-import dev.nodus.app.ui.components.groupedItemColors
+import dev.hextane.app.ui.components.pageColor
+import dev.hextane.app.ui.components.groupedItemColors
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,7 +24,7 @@ import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import dev.nodus.app.ui.components.pageTopBarColors
+import dev.hextane.app.ui.components.pageTopBarColors
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -33,8 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.nodus.app.data.TrackedApp
-import dev.nodus.app.ui.components.AppIcon
+import dev.hextane.app.data.TrackedApp
+import dev.hextane.app.ui.components.AppIcon
 
 @Composable
 fun UpdatesScreen(

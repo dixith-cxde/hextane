@@ -1,9 +1,9 @@
-package dev.nodus.app.ui.add
+package dev.hextane.app.ui.add
 
-import dev.nodus.app.ui.components.Symbols
+import dev.hextane.app.ui.components.Symbols
 import androidx.compose.ui.res.painterResource
-import dev.nodus.app.ui.components.groupedItemColors
-import dev.nodus.app.ui.components.groupedItemColors
+import dev.hextane.app.ui.components.groupedItemColors
+import dev.hextane.app.ui.components.groupedItemColors
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
@@ -24,7 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import dev.nodus.app.data.OptionSpec
+import dev.hextane.app.data.OptionSpec
 import androidx.compose.material3.OutlinedSecureTextField
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.TextFieldLineLimits

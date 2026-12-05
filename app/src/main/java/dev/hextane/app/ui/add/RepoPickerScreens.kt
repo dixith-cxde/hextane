@@ -1,6 +1,6 @@
-package dev.nodus.app.ui.add
+package dev.hextane.app.ui.add
 
-import dev.nodus.app.ui.components.Symbols
+import dev.hextane.app.ui.components.Symbols
 import androidx.compose.ui.res.painterResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.width
@@ -49,16 +49,16 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.nodus.app.data.AppStore
-import dev.nodus.app.data.GitHubApi
-import dev.nodus.app.data.RepoResult
-import dev.nodus.app.data.SourceDetector
-import dev.nodus.app.data.SourceOptions
-import dev.nodus.app.ui.components.AppIcon
-import dev.nodus.app.ui.components.SectionHeader
-import dev.nodus.app.ui.components.groupedItemColors
-import dev.nodus.app.ui.components.pageColor
-import dev.nodus.app.ui.components.pageTopBarColors
+import dev.hextane.app.data.AppStore
+import dev.hextane.app.data.GitHubApi
+import dev.hextane.app.data.RepoResult
+import dev.hextane.app.data.SourceDetector
+import dev.hextane.app.data.SourceOptions
+import dev.hextane.app.ui.components.AppIcon
+import dev.hextane.app.ui.components.SectionHeader
+import dev.hextane.app.ui.components.groupedItemColors
+import dev.hextane.app.ui.components.pageColor
+import dev.hextane.app.ui.components.pageTopBarColors
 import kotlinx.coroutines.launch
 
 private sealed interface LoadState {

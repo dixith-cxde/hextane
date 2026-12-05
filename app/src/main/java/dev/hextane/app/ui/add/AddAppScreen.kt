@@ -1,9 +1,9 @@
-package dev.nodus.app.ui.add
+package dev.hextane.app.ui.add
 
-import dev.nodus.app.ui.components.Symbols
+import dev.hextane.app.ui.components.Symbols
 import androidx.compose.ui.res.painterResource
-import dev.nodus.app.ui.components.pageColor
-import dev.nodus.app.ui.components.groupedItemColors
+import dev.hextane.app.ui.components.pageColor
+import dev.hextane.app.ui.components.groupedItemColors
 import androidx.activity.compose.BackHandler
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.role
@@ -56,14 +56,14 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import dev.nodus.app.data.AppStore
-import dev.nodus.app.data.OptionSpec
-import dev.nodus.app.data.SourceDetector
-import dev.nodus.app.data.SourceOptions
-import dev.nodus.app.data.SourceType
-import dev.nodus.app.ui.components.AppIcon
-import dev.nodus.app.ui.components.SectionHeader
-import dev.nodus.app.ui.components.pageTopBarColors
+import dev.hextane.app.data.AppStore
+import dev.hextane.app.data.OptionSpec
+import dev.hextane.app.data.SourceDetector
+import dev.hextane.app.data.SourceOptions
+import dev.hextane.app.data.SourceType
+import dev.hextane.app.ui.components.AppIcon
+import dev.hextane.app.ui.components.SectionHeader
+import dev.hextane.app.ui.components.pageTopBarColors
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.text.input.rememberTextFieldState

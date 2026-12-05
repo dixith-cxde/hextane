@@ -1,4 +1,4 @@
-package dev.nodus.app.ui.components
+package dev.hextane.app.ui.components
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme

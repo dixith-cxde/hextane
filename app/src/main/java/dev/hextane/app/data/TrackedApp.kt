@@ -1,4 +1,4 @@
-package dev.nodus.app.data
+package dev.hextane.app.data
 
 enum class SourceType(val label: String) {
     GitHub("GitHub"),

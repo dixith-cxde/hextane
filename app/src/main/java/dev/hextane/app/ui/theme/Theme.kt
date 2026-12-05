@@ -1,4 +1,4 @@
-package dev.nodus.app.ui.theme
+package dev.hextane.app.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -97,7 +97,7 @@ private val DarkColors = darkColorScheme(
 )
 
 @Composable
-fun NodusTheme(
+fun HextaneTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = true,
     content: @Composable () -> Unit,

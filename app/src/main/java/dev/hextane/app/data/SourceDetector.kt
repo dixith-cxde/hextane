@@ -1,4 +1,4 @@
-package dev.nodus.app.data
+package dev.hextane.app.data
 
 import java.net.URI
 

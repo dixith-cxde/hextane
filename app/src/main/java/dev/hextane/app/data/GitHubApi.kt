@@ -1,4 +1,4 @@
-package dev.nodus.app.data
+package dev.hextane.app.data
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -53,7 +53,7 @@ object GitHubApi {
             connectTimeout = 15_000
             readTimeout = 15_000
             setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("User-Agent", "Nodus-Android")
+            setRequestProperty("User-Agent", "Hextane-Android")
         }
         try {
             val code = try {
