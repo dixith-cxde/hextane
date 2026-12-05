@@ -75,6 +75,6 @@ You can override `versionCode` and `versionName` with `HEXTANE_VERSION_CODE` and
 
 [The release workflow](.github/workflows/release.yml) runs on every push to `main`: it bumps the minor version from the latest `vX.Y.Z` tag, builds and signs the APK, and publishes it (with its SHA-256) as a GitHub Release, which installed copies of Hextane then offer as an in-app update.
 
-- `[patch]` or `[major]` in the commit message picks that bump instead; `[no release]` skips the build.
+- `[patch]` or `[major]` in the commit's first line picks that bump instead; `[no release]` there skips the build.
 - Pushing a tag yourself (`v0.3.0`, or `v0.3.0-beta.1` for a pre-release) releases exactly that version.
 - It can also be run from the Actions tab with a bump or an exact tag.
