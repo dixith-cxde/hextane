@@ -22,7 +22,6 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
@@ -49,17 +48,22 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.hextane.app.data.AppStore
+import dev.hextane.app.hextane
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.material3.ListItemColors
 import dev.hextane.app.data.GitHubApi
 import dev.hextane.app.data.RepoResult
 import dev.hextane.app.data.SourceDetector
 import dev.hextane.app.data.SourceOptions
-import dev.hextane.app.ui.components.AppIcon
+import dev.hextane.app.ui.components.LetterIcon
 import dev.hextane.app.ui.components.SectionHeader
 import dev.hextane.app.ui.components.groupedItemColors
 import dev.hextane.app.ui.components.pageColor
 import dev.hextane.app.ui.components.pageTopBarColors
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.background
+import androidx.compose.material3.toShape
 
 private sealed interface LoadState {
     data object Idle : LoadState
@@ -101,7 +105,7 @@ fun SearchSourcesScreen(
                     label = { Text("App name") },
                     placeholder = { Text("e.g. weather, podcast, notes") },
                     leadingIcon = { Icon(painterResource(Symbols.Search), contentDescription = null) },
-                    supportingText = { Text("Searches GitHub. More sources are coming.") },
+                    supportingText = { Text("Searches public GitHub repositories") },
                     lineLimits = TextFieldLineLimits.SingleLine,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     onKeyboardAction = { search() },
@@ -112,7 +116,7 @@ fun SearchSourcesScreen(
                     onClick = { onPick(repo.url) },
                     shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
                     colors = groupedItemColors(),
-                    leadingContent = { AppIcon(id = repo.url, name = repo.name) },
+                    leadingContent = { LetterIcon(id = repo.url.lowercase(), name = repo.name) },
                     supportingContent = { RepoSupporting(repo) },
                 ) { Text(repo.fullName, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
@@ -130,6 +134,7 @@ fun GitHubStarsScreen(
     var state by remember { mutableStateOf<LoadState>(LoadState.Idle) }
     val selected = remember { mutableStateMapOf<String, Boolean>() }
     val scope = rememberCoroutineScope()
+    val hextane = LocalContext.current.hextane
 
     fun load() {
         val name = user.text.toString().trim()
@@ -143,7 +148,7 @@ fun GitHubStarsScreen(
     }
 
     val chosen = (state as? LoadState.Done)?.repos.orEmpty()
-        .filter { selected[it.url] == true && !AppStore.contains(it.url) }
+        .filter { selected[it.url] == true && !hextane.store.contains(it.url) }
 
     PickerScaffold(
         title = "GitHub stars",
@@ -152,10 +157,12 @@ fun GitHubStarsScreen(
             {
                 BigActionButton(text = if (chosen.size == 1) "Import 1 app" else "Import ${chosen.size} apps") {
                     var added = 0
+                    val pre = hextane.settings.value.defaultPreReleases
                     chosen.forEach { repo ->
                         val detected = SourceDetector.detect(repo.url) ?: return@forEach
-                        if (AppStore.add(detected, detected.suggestedName, SourceOptions.defaultsFor(detected.type))) added++
+                        if (hextane.store.add(detected, detected.suggestedName, SourceOptions.defaultsFor(detected.type, pre)) != null) added++
                     }
+                    hextane.appScope.launch { hextane.store.checkAll() }
                     onImported(if (added == 1) "1 app imported" else "$added apps imported")
                 }
             }
@@ -184,23 +191,16 @@ fun GitHubStarsScreen(
                 )
             }
             results(state, emptyText = "No public stars") { index, count, repo ->
-                val added = AppStore.contains(repo.url)
+                val added = hextane.store.contains(repo.url)
                 val checked = selected[repo.url] == true
                 SegmentedListItem(
                     onClick = { selected[repo.url] = !checked },
                     shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
-                    colors = groupedItemColors(),
+                    colors = selectedColors(checked),
                     enabled = !added,
-                    leadingContent = { AppIcon(id = repo.url, name = repo.name) },
+                    leadingContent = { PickIcon(repo, checked) },
                     supportingContent = {
                         if (added) Text("Already added") else RepoSupporting(repo)
-                    },
-                    trailingContent = {
-                        Checkbox(
-                            checked = checked || added,
-                            onCheckedChange = { selected[repo.url] = it },
-                            enabled = !added,
-                        )
                     },
                 ) { Text(repo.fullName, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
@@ -313,5 +313,25 @@ fun BigActionButton(
         )
         Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(height)))
         Text(text, style = ButtonDefaults.textStyleFor(height))
+    }
+}
+
+/** Picked rows fill with the secondary container; no checkboxes. */
+@Composable
+private fun selectedColors(checked: Boolean): ListItemColors {
+    val c = MaterialTheme.colorScheme
+    val bg by animateColorAsState(if (checked) c.secondaryContainer else c.surfaceContainerHigh, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "pickBg")
+    return ListItemDefaults.segmentedColors(containerColor = bg)
+}
+
+/** The repo's letter icon; picked, it turns into a check on a cookie shape. */
+@Composable
+private fun PickIcon(repo: RepoResult, checked: Boolean) {
+    androidx.compose.animation.AnimatedContent(checked, label = "pick") { on ->
+        if (on) Box(
+            Modifier.size(48.dp).background(MaterialTheme.colorScheme.primary, androidx.compose.material3.MaterialShapes.Cookie9Sided.toShape()),
+            contentAlignment = Alignment.Center,
+        ) { Icon(painterResource(Symbols.Check), "Selected", tint = MaterialTheme.colorScheme.onPrimary) }
+        else LetterIcon(id = repo.url.lowercase(), name = repo.name)
     }
 }

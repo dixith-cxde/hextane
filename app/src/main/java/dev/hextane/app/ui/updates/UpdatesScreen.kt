@@ -1,49 +1,89 @@
 package dev.hextane.app.ui.updates
 
-import dev.hextane.app.ui.components.Symbols
-import androidx.compose.ui.res.painterResource
-import dev.hextane.app.ui.components.pageColor
-import dev.hextane.app.ui.components.groupedItemColors
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import dev.hextane.app.ui.components.pageTopBarColors
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.hextane.app.data.AppStatus
 import dev.hextane.app.data.TrackedApp
-import dev.hextane.app.ui.components.AppIcon
+import dev.hextane.app.data.status
+import dev.hextane.app.hextane
+import dev.hextane.app.install.InstallState
+import dev.hextane.app.ui.apps.AppRow
+import dev.hextane.app.ui.apps.rememberAppActions
+import dev.hextane.app.ui.components.EmptyState
+import dev.hextane.app.ui.components.Header
+import dev.hextane.app.ui.components.RoundIcon
+import dev.hextane.app.ui.components.Symbols
+import dev.hextane.app.ui.components.ago
+import dev.hextane.app.ui.components.groupedItemColors
+import dev.hextane.app.ui.components.pageColor
+import dev.hextane.app.ui.components.pageTopBarColors
+import dev.hextane.app.update.SelfUpdateState
+import dev.hextane.app.update.release
+import kotlinx.coroutines.launch
 
 @Composable
-fun UpdatesScreen(
-    apps: List<TrackedApp>,
-    bottomPadding: Dp,
-    modifier: Modifier = Modifier,
-) {
+fun UpdatesScreen(bottomPadding: Dp, onOpen: (TrackedApp) -> Unit, onShowSelfUpdate: () -> Unit, modifier: Modifier = Modifier) {
+    val hextane = LocalContext.current.hextane
+    val apps by hextane.store.apps.collectAsStateWithLifecycle()
+    val installed by hextane.store.installed.collectAsStateWithLifecycle()
+    val checking by hextane.store.checking.collectAsStateWithLifecycle()
+    val lastCheck by hextane.store.lastCheck.collectAsStateWithLifecycle()
+    val states by hextane.installer.states.collectAsStateWithLifecycle()
+    val self by hextane.selfUpdater.state.collectAsStateWithLifecycle()
+    val actions = rememberAppActions()
+    val scope = rememberCoroutineScope()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val updates = apps.filter { it.hasUpdate }
+    val refreshing = checking.isNotEmpty()
+
+    // Busy apps stay in the list until they finish, so progress doesn't vanish mid-install.
+    val updates = apps.filter { (it.status(installed[it.packageName]) == AppStatus.Update || states.containsKey(it.id)) && !it.flag("trackOnly") }
+        .sortedBy { it.name.lowercase() }
+    val tracked = apps.filter { it.flag("trackOnly") && it.status(installed[it.packageName]) == AppStatus.Update }
+    val selfRelease = self.release
+    // A failed install isn't "busy": it can be retried with the rest.
+    fun busy(id: String) = states[id].let { it is InstallState.Downloading || it is InstallState.Installing }
+    val checkedAt = maxOf(lastCheck, apps.maxOfOrNull { it.lastChecked } ?: 0L)
+    fun checkAll() = scope.launch { hextane.store.checkAll() }
 
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -51,60 +91,111 @@ fun UpdatesScreen(
         topBar = {
             LargeFlexibleTopAppBar(
                 title = { Text("Updates") },
-                subtitle = { Text("${updates.size} ready to install") },
+                subtitle = { Text(if (refreshing) "Checking ${checking.size} app${if (checking.size == 1) "" else "s"}…" else "Last checked ${ago(checkedAt)}") },
+                actions = {
+                    IconButton(onClick = ::checkAll, enabled = !refreshing && apps.isNotEmpty(), shapes = IconButtonDefaults.shapes()) {
+                        if (refreshing) LoadingIndicator(Modifier.size(24.dp)) else Icon(painterResource(Symbols.Refresh), "Check for updates")
+                    }
+                },
                 scrollBehavior = scrollBehavior,
                 colors = pageTopBarColors(),
             )
         },
-    ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding()),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottomPadding),
-            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+    ) { inner ->
+        val pullState = rememberPullToRefreshState()
+        PullToRefreshBox(
+            isRefreshing = refreshing,
+            onRefresh = { checkAll() },
+            state = pullState,
+            modifier = Modifier.padding(top = inner.calculateTopPadding()),
+            indicator = { PullToRefreshDefaults.LoadingIndicator(state = pullState, isRefreshing = refreshing, modifier = Modifier.align(Alignment.TopCenter)) },
         ) {
-            if (updates.isNotEmpty()) {
-                item(key = "update-all") {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
-                        horizontalArrangement = Arrangement.End,
-                    ) {
-                        Button(onClick = { }, shapes = ButtonDefaults.shapes()) {
-                            Icon(
-                                painterResource(Symbols.Download),
-                                contentDescription = null,
-                                modifier = Modifier.size(ButtonDefaults.IconSize),
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottomPadding),
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+            ) {
+                if (selfRelease != null && self !is SelfUpdateState.UpToDate) item(key = "self") {
+                    SegmentedListItem(
+                        onClick = onShowSelfUpdate,
+                        shapes = ListItemDefaults.segmentedShapes(0, 1),
+                        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                        leadingContent = { RoundIcon(Symbols.RocketLaunch, tertiary = true) },
+                        supportingContent = { Text("You have ${hextane.selfUpdater.currentVersion} · tap to update") },
+                        modifier = Modifier.padding(bottom = 8.dp),
+                    ) { Text("Hextane ${selfRelease.version} is ready") }
+                }
+                if (updates.isNotEmpty()) {
+                    item(key = "all") {
+                        val busyCount = updates.count { busy(it.id) }
+                        Button(
+                            onClick = { actions.installAll(updates.filterNot { busy(it.id) }) },
+                            enabled = busyCount < updates.size,
+                            shapes = ButtonDefaults.shapesFor(ButtonDefaults.MediumContainerHeight),
+                            modifier = Modifier.fillMaxWidth().height(ButtonDefaults.MediumContainerHeight).padding(bottom = 4.dp),
+                        ) {
+                            Icon(painterResource(Symbols.DoneAll), null, Modifier.size(ButtonDefaults.iconSizeFor(ButtonDefaults.MediumContainerHeight)))
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                if (updates.size == 1) "Update ${updates[0].name}" else "Update all ${updates.size}",
+                                style = ButtonDefaults.textStyleFor(ButtonDefaults.MediumContainerHeight),
+                                maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
-                            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                            Text("Update all")
+                        }
+                    }
+                    item(key = "h") { Header("Ready to install") }
+                    itemsIndexed(updates, key = { _, a -> a.id }) { i, app ->
+                        AppRow(app, installed[app.packageName], states[app.id], actions, i, updates.size, Modifier.animateItem()) { onOpen(app) }
+                    }
+                } else {
+                    item(key = "empty") {
+                        Box(Modifier.fillMaxWidth().padding(top = 24.dp), contentAlignment = Alignment.Center) {
+                            if (apps.isEmpty()) {
+                                EmptyState(
+                                    icon = Symbols.Update,
+                                    title = "Nothing to update yet",
+                                    body = "Add apps from the + button. Their new releases show up here.",
+                                )
+                            } else {
+                                EmptyState(
+                                    icon = Symbols.CheckCircle,
+                                    title = "All caught up",
+                                    body = "${apps.size} app${if (apps.size == 1) " is" else "s are"} on the latest release.",
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        FilledTonalButton(onClick = ::checkAll, enabled = !refreshing, shapes = ButtonDefaults.shapes()) {
+                                            Icon(painterResource(Symbols.Refresh), null, Modifier.size(ButtonDefaults.IconSize))
+                                            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                                            Text("Check now")
+                                        }
+                                        Text(
+                                            "Checked ${ago(checkedAt)} · background checks in Settings",
+                                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline,
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
-            }
-            itemsIndexed(updates, key = { _, app -> app.id }) { index, app ->
-                SegmentedListItem(
-                    onClick = { },
-                    shapes = ListItemDefaults.segmentedShapes(index = index, count = updates.size),
-                    colors = groupedItemColors(),
-                    modifier = Modifier.animateItem(),
-                    leadingContent = { AppIcon(id = app.id, name = app.name) },
-                    supportingContent = {
-                        Text(
-                            text = buildString {
-                                append("${app.installedVersion} → ${app.latestVersion}")
-                                if (app.isPreRelease) append(" · pre-release")
-                            },
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    },
-                    trailingContent = {
-                        FilledTonalIconButton(onClick = { }, shapes = IconButtonDefaults.shapes()) {
-                            Icon(painterResource(Symbols.Download), contentDescription = "Update ${app.name}")
-                        }
-                    },
-                ) {
-                    Text(app.name, maxLines = 1)
+                if (tracked.isNotEmpty()) {
+                    item(key = "th") { Header("New releases (track only)") }
+                    itemsIndexed(tracked, key = { _, a -> "t-" + a.id }) { i, app ->
+                        AppRow(app, installed[app.packageName], states[app.id], actions, i, tracked.size, Modifier.animateItem()) { onOpen(app) }
+                    }
+                }
+                val failed = apps.filter { it.error != null && it.latest == null }
+                if (failed.isNotEmpty()) {
+                    item(key = "fh") { Header("Couldn't check") }
+                    itemsIndexed(failed, key = { _, a -> "f-" + a.id }) { i, app ->
+                        SegmentedListItem(
+                            onClick = { onOpen(app) },
+                            shapes = ListItemDefaults.segmentedShapes(i, failed.size),
+                            colors = groupedItemColors(),
+                            leadingContent = { RoundIcon(Symbols.CloudOff, tertiary = true) },
+                            supportingContent = { Text(app.error.orEmpty(), color = MaterialTheme.colorScheme.error, maxLines = 2) },
+                        ) { Text(app.name) }
+                    }
                 }
             }
         }

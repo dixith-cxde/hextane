@@ -2,15 +2,23 @@
 
 Android app for tracking and updating APKs from Git repositories, F-Droid repositories, and web pages.
 
-Hextane is in early development (v0.1.0). The Material 3 interface, source URL detection, per-source configuration, GitHub repository search, and GitHub stars import are implemented. Tracked apps currently live in memory with sample entries; local persistence, update checking, and APK downloading/installation are still to be wired up.
+Hextane checks public sources for new releases (pre-releases too), downloads the APK that fits your phone, and installs it through Android's installer. It needs no accounts or API keys, and a fresh install starts with an empty list.
 
 ## Features
 
-- Tracked apps grouped into Updates, Installed, and Not installed, with sorting by name or recently added
+- Real release checks, APK downloads and installs; apps Hextane installed update without a confirm screen on Android 12+
+- Install any listed release, including pre-releases, from an app's page
+- Background update checks (WorkManager) with notifications, Wi-Fi only option, and optional automatic updates for apps Hextane installed
+- Checks on open when the last check is over 30 minutes old
+- Downloads verified against the SHA-256 checksum GitHub publishes for release files
+- Release notes rendered from Markdown, with tappable links
+- In-app self-update from Hextane's own GitHub releases
+- App icons from the installed app, the repository (fastlane metadata, launcher mipmaps) or F-Droid
+- Sort and filter menus (name, added, latest release, status; source)
 - Automatic source detection from pasted URLs, with manual source override
 - Four ways to add apps: paste a URL, search GitHub repositories, paste a list of URLs, or import a GitHub user's starred repositories
-- Per-source and shared options including pre-release tracking, APK include/exclude regex filters, CPU architecture matching, and optional access tokens
-- Material 3 expressive interface with light/dark themes and dynamic wallpaper color on Android 12 and newer
+- Per-source and shared options including pre-release tracking, APK include/exclude regex filters and CPU architecture matching
+- Material 3 Expressive interface: light/dark/pure black, dynamic wallpaper color, or one of 13 palettes in four styles
 
 ## Supported sources
 
@@ -19,7 +27,7 @@ Hextane is in early development (v0.1.0). The Material 3 interface, source URL d
 - Codeberg (`codeberg.org`)
 - Forgejo and Gitea instances
 - Bitbucket (`bitbucket.org`)
-- SourceHut (`git.sr.ht`)
+- SourceHut (`git.sr.ht`, read from the refs page)
 - F-Droid (`f-droid.org`) and IzzyOnDroid (`apt.izzysoft.de`)
 - Web pages (HTML fallback with regex link matching)
 
@@ -27,6 +35,12 @@ Hextane is in early development (v0.1.0). The Material 3 interface, source URL d
 
 - Android 8.0 (API 26) or newer to run
 - JDK 17 and Android SDK (compile SDK 37, target SDK 36) to build
+
+## Testing
+
+```bash
+./gradlew :app:testDebugUnitTest
+```
 
 ## Building
 

@@ -16,7 +16,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import dev.hextane.app.data.AppStore
+import dev.hextane.app.hextane
+import androidx.compose.ui.platform.LocalContext
 import dev.hextane.app.data.SourceDetector
 import dev.hextane.app.data.SourceOptions
 import kotlinx.coroutines.launch
@@ -36,12 +37,13 @@ fun ImportUrlListSheet(
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
     )
     val scope = rememberCoroutineScope()
+    val hextane = LocalContext.current.hextane
     val textState = rememberTextFieldState()
     val text = textState.text.toString()
 
     val lines = remember(text) { text.lines().map { it.trim() }.filter { it.isNotEmpty() } }
     val detected = remember(lines) { lines.mapNotNull { SourceDetector.detect(it) }.distinctBy { it.url } }
-    val fresh = detected.filterNot { AppStore.contains(it.url) }
+    val fresh = detected.filterNot { hextane.store.contains(it.url) }
     val skipped = lines.size - fresh.size
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
@@ -77,7 +79,9 @@ fun ImportUrlListSheet(
             )
             Button(
                 onClick = {
-                    fresh.forEach { AppStore.add(it, it.suggestedName, SourceOptions.defaultsFor(it.type)) }
+                    val pre = hextane.settings.value.defaultPreReleases
+                    fresh.forEach { hextane.store.add(it, it.suggestedName, SourceOptions.defaultsFor(it.type, pre)) }
+                    hextane.appScope.launch { hextane.store.checkAll() }
                     scope.launch { sheetState.hide() }.invokeOnCompletion { onImported(fresh.size) }
                 },
                 enabled = fresh.isNotEmpty(),

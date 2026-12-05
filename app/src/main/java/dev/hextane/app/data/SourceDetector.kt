@@ -15,7 +15,9 @@ data class DetectedSource(
 object SourceDetector {
 
     fun detect(input: String): DetectedSource? {
-        val raw = input.trim()
+        // Shared text often wraps the link in a sentence: take the first URL-looking word.
+        val raw = input.trim().split(Regex("\\s+")).firstOrNull { it.contains("://") || it.contains('.') }
+            ?.trimEnd('.', ',', ')', ']') ?: return null
         if (raw.isEmpty()) return null
         val withScheme = if (raw.contains("://")) raw else "https://$raw"
         val uri = runCatching { URI(withScheme) }.getOrNull() ?: return null
@@ -27,7 +29,13 @@ object SourceDetector {
             host == "github.com" -> repo(SourceType.GitHub, host, segments.take(2))
             host == "codeberg.org" -> repo(SourceType.Codeberg, host, segments.take(2))
             host == "bitbucket.org" -> repo(SourceType.Bitbucket, host, segments.take(2))
-            host == "git.sr.ht" -> repo(SourceType.SourceHut, host, segments.take(2))
+            // SourceHut has no release API, but its refs page links every artifact.
+            host == "git.sr.ht" && segments.size >= 2 -> DetectedSource(
+                SourceType.Html,
+                "https://git.sr.ht/${segments[0]}/${segments[1]}/refs",
+                "${segments[0]}/${segments[1]}",
+                prettify(segments[1]),
+            )
             host == "gitlab.com" || host.startsWith("gitlab.") ->
                 // GitLab allows nested groups; everything before "/-/" is the project path.
                 repo(SourceType.GitLab, host, segments.takeWhile { it != "-" })

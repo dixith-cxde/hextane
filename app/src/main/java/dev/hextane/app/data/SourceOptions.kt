@@ -47,72 +47,25 @@ object SourceOptions {
         "If the newest release has no usable APK, use the newest one that does", true,
     )
 
-    private fun token(title: String = "Access token", hint: String = "Optional") =
-        OptionSpec.Text("token", title, hint, secret = true)
-
-    private fun instance(default: String) =
-        OptionSpec.Text("instance", "Instance", default, default = default)
-
-    /** Options that only make sense for one kind of source. */
+    /** Options that only make sense for one kind of source. No tokens: public sources only. */
     fun forSource(source: SourceType): List<OptionSpec> = when (source) {
-        SourceType.GitHub -> listOf(
-            preReleases,
-            fallback,
-            OptionSpec.Toggle(
-                "verifyLatestTag", "Verify the \"latest\" tag",
-                "Only trust the release GitHub marks as Latest, not just the newest by date", true,
-            ),
-            OptionSpec.Toggle(
-                "useAssetDate", "Use asset upload time as release date",
-                "Catches APKs re-uploaded to an existing release", false,
-            ),
-            OptionSpec.Choice("sortBy", "Sort releases by", listOf("Release date", "Tag name", "Smart (date, then tag)")),
-            token("Personal access token", "Optional · lifts the 60 requests/hour limit"),
-        )
+        SourceType.GitHub, SourceType.Codeberg, SourceType.Forgejo -> listOf(preReleases, fallback)
         SourceType.GitLab -> listOf(
-            instance("gitlab.com"),
             preReleases.copy(title = "Include upcoming releases", description = "Track releases flagged as upcoming or pre-release"),
             fallback,
-            OptionSpec.Toggle(
-                "useJobArtifacts", "Use CI job artifacts",
-                "Look in pipeline artifacts when a release has no APK", false,
-            ),
-            token(hint = "Optional · needed for private projects"),
-        )
-        SourceType.Codeberg -> listOf(instance("codeberg.org"), preReleases, fallback, token())
-        SourceType.Forgejo -> listOf(
-            OptionSpec.Text("instance", "Instance", "git.example.org"),
-            preReleases,
-            fallback,
-            token(hint = "Optional · for private repos"),
         )
         SourceType.Bitbucket -> listOf(
-            OptionSpec.Text("versionRegex", "Version from file name (regex)", "e.g. v?(\\d+\\.\\d+\\.\\d+)"),
-            OptionSpec.Toggle(
-                "newestUpload", "Pick the newest upload",
-                "Bitbucket has no releases, so APKs come from the Downloads area", true,
-            ),
-            token("App password", "Optional · for private repos"),
-        )
-        SourceType.SourceHut -> listOf(
-            OptionSpec.Toggle(
-                "includePreReleases", "Include pre-release tags",
-                "Tags like -beta or -rc count as updates", false,
-            ),
-            token(),
+            preReleases.copy(description = "Count files named -beta, -rc and similar as updates"),
         )
         SourceType.FDroid -> listOf(
-            OptionSpec.Choice("repository", "Repository", listOf("F-Droid", "IzzyOnDroid", "Custom repository")),
-            OptionSpec.Toggle(
-                "suggestedOnly", "Suggested version only",
-                "Skip builds the repository has not marked as suggested", true,
+            preReleases.copy(
+                title = "Include unstable builds",
+                description = "Also offer builds newer than the repository's suggested version",
             ),
         )
         SourceType.Html -> listOf(
-            OptionSpec.Text("apkLinkRegex", "APK link filter (regex)", "\\.apk$", default = "\\.apk$"),
-            OptionSpec.Text("intermediateRegex", "Intermediate link (regex)", "Optional · follow a link first"),
-            OptionSpec.Choice("versionFrom", "Read version from", listOf("Link text", "File name", "Page content")),
-            OptionSpec.Toggle("followRedirects", "Follow redirects", "Needed for mirror and CDN links", true),
+            OptionSpec.Text("apkLinkRegex", "APK link filter (regex)", "\\.apk(\\?|$)"),
+            preReleases.copy(description = "Count links named -beta, -rc and similar as updates"),
         )
     }
 
@@ -133,13 +86,12 @@ object SourceOptions {
         OptionGroup(
             "Install and updates",
             listOf(
-                OptionSpec.Choice("versionDetection", "Version detection", listOf("Standard (from tag)", "Release date", "None")),
-                OptionSpec.Toggle("trackOnly", "Track only", "Notify about new releases without installing", false),
-                OptionSpec.Toggle("backgroundUpdates", "Update in background", "Install on unmetered networks", true),
+                OptionSpec.Toggle("trackOnly", "Track only", "Show new releases without offering to install them", false),
             ),
         ),
     )
 
-    fun defaultsFor(source: SourceType): Map<String, String> =
-        (forSource(source) + common.flatMap { it.options }).associate { it.key to it.defaultValue }
+    fun defaultsFor(source: SourceType, preReleases: Boolean = false): Map<String, String> =
+        (forSource(source) + common.flatMap { it.options }).associate { it.key to it.defaultValue } +
+            ("includePreReleases" to preReleases.toString())
 }

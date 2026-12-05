@@ -79,7 +79,7 @@ fun OptionRow(
                 supportingContent = { Text(value, color = MaterialTheme.colorScheme.primary) },
                 trailingContent = {
                     Box {
-                        Icon(painterResource(Symbols.ArrowDropDown), contentDescription = null)
+                        Icon(painterResource(Symbols.KeyboardArrowDown), contentDescription = null)
                         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                             spec.choices.forEach { choice ->
                                 DropdownMenuItem(

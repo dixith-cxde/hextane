@@ -51,17 +51,28 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import dev.hextane.app.data.AppStore
+import dev.hextane.app.data.ReleasePicker
+import dev.hextane.app.data.Sources
+import dev.hextane.app.hextane
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Alignment
+import dev.hextane.app.ui.components.RoundIcon
+import dev.hextane.app.ui.components.mb
+import kotlinx.coroutines.delay
 import dev.hextane.app.data.OptionSpec
 import dev.hextane.app.data.SourceDetector
 import dev.hextane.app.data.SourceOptions
 import dev.hextane.app.data.SourceType
-import dev.hextane.app.ui.components.AppIcon
+import dev.hextane.app.ui.components.LetterIcon
 import dev.hextane.app.ui.components.SectionHeader
 import dev.hextane.app.ui.components.pageTopBarColors
 import kotlinx.coroutines.launch
@@ -74,7 +85,7 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 fun AddAppScreen(
     onClose: () -> Unit,
     initialUrl: String = "",
-    onAdded: (message: String) -> Unit,
+    onAdded: (message: String, appId: String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     BackHandler(onBack = onClose)
@@ -82,8 +93,13 @@ fun AddAppScreen(
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
+    val hextane = LocalContext.current.hextane
+    val store = hextane.store
 
-    val urlState = rememberTextFieldState(initialUrl)
+    val urlState = rememberTextFieldState(SourceDetector.detect(initialUrl)?.url ?: initialUrl)
+    val focus = remember { FocusRequester() }
+    // Empty: put the cursor in the link field right away.
+    LaunchedEffect(Unit) { if (initialUrl.isBlank()) runCatching { focus.requestFocus() } }
     val nameState = rememberTextFieldState()
     val url = urlState.text.toString()
     val name = nameState.text.toString().trim()
@@ -94,17 +110,38 @@ fun AddAppScreen(
     val detected = remember(url) { SourceDetector.detect(url) }
     LaunchedEffect(detected?.type) { sourceOverride = null }
     val source = sourceOverride ?: detected?.type
-    val alreadyAdded = detected != null && AppStore.contains(detected.url)
+    val alreadyAdded = detected != null && store.contains(detected.url)
 
     fun key(spec: OptionSpec, perSource: Boolean) =
         if (perSource && source != null) "${source.name}.${spec.key}" else spec.key
 
-    fun valueOf(spec: OptionSpec, perSource: Boolean) = values[key(spec, perSource)] ?: spec.defaultValue
+    fun valueOf(spec: OptionSpec, perSource: Boolean) = values[key(spec, perSource)]
+        ?: if (spec.key == "includePreReleases") hextane.settings.value.defaultPreReleases.toString() else spec.defaultValue
 
     val sourceSpecs = source?.let { SourceOptions.forSource(it) }.orEmpty()
-    val missingInstance = source == SourceType.Forgejo &&
-        sourceSpecs.firstOrNull { it.key == "instance" }?.let { valueOf(it, true).isBlank() } == true
-    val canAdd = detected != null && source != null && !alreadyAdded && !missingInstance
+    val canAdd = detected != null && source != null && !alreadyAdded
+
+    // Look the link up while the user fills in the rest: proof it works before adding it.
+    val preReleases = sourceSpecs.firstOrNull { it.key == "includePreReleases" }?.let { valueOf(it, true) }
+    var lookup by remember { mutableStateOf<Lookup>(Lookup.Idle) }
+    LaunchedEffect(detected?.url, source, preReleases) {
+        val d = detected ?: run { lookup = Lookup.Idle; return@LaunchedEffect }
+        val type = source ?: return@LaunchedEffect
+        delay(400)
+        lookup = Lookup.Loading
+        val opts = SourceOptions.defaultsFor(type) + sourceSpecs.associate { it.key to valueOf(it, true) }
+        lookup = runCatching { Sources.releases(type, d.url, d.id, opts) }.fold(
+            onSuccess = { rel ->
+                val pick = ReleasePicker.pick(rel, opts)
+                when {
+                    rel.isEmpty() -> Lookup.Failed("No releases published yet. You can still add it and check later.")
+                    pick == null -> Lookup.Failed("${rel.size} releases, but none with an APK for this phone. Try including pre-releases or changing the filters.")
+                    else -> Lookup.Found(pick.release.version, pick.asset.name, pick.asset.size, pick.release.prerelease, rel.size)
+                }
+            },
+            onFailure = { Lookup.Failed(it.message ?: "Couldn't reach the source") },
+        )
+    }
 
     fun addApp() {
         val target = detected ?: return
@@ -112,7 +149,9 @@ fun AddAppScreen(
         val options = sourceSpecs.associate { it.key to valueOf(it, true) } +
             SourceOptions.common.flatMap { it.options }.associate { it.key to valueOf(it, false) }
         val appName = name.ifBlank { target.suggestedName }
-        if (AppStore.add(target.copy(type = type), appName, options)) onAdded("$appName added")
+        val added = store.add(target.copy(type = type), appName, options) ?: return
+        hextane.appScope.launch { store.check(added.id) }
+        onAdded("$appName added", added.id)
     }
 
     Scaffold(
@@ -136,7 +175,6 @@ fun AddAppScreen(
                     BigActionButton(
                         text = when {
                             alreadyAdded -> "Already added"
-                            missingInstance -> "Enter the instance"
                             else -> "Add app"
                         },
                         enabled = canAdd,
@@ -161,6 +199,7 @@ fun AddAppScreen(
                     state = urlState,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .focusRequester(focus)
                         .padding(top = 8.dp, bottom = 8.dp),
                     label = { Text("App source URL") },
                     placeholder = { Text("https://github.com/owner/repo") },
@@ -189,7 +228,7 @@ fun AddAppScreen(
                             when {
                                 alreadyAdded -> "This app is already in your list"
                                 url.isNotBlank() && detected == null -> "Not a link we recognise yet"
-                                else -> "GitHub, GitLab, Codeberg, Forgejo, Bitbucket, SourceHut, F-Droid or any page with APK links"
+                                else -> "Public GitHub, GitLab, Codeberg, Forgejo, Bitbucket, F-Droid or IzzyOnDroid link, or any page with APK links"
                             },
                         )
                     },
@@ -203,10 +242,11 @@ fun AddAppScreen(
                         onClick = { },
                         shapes = ListItemDefaults.segmentedShapes(index = 0, count = 1),
                         colors = groupedItemColors(),
-                        leadingContent = { AppIcon(id = detected.url, name = name.ifBlank { detected.suggestedName }) },
+                        leadingContent = { LetterIcon(id = detected.url.lowercase(), name = name.ifBlank { detected.suggestedName }) },
                         supportingContent = { Text("${source.label} · ${detected.id}") },
                     ) { Text(name.ifBlank { detected.suggestedName }) }
                 }
+                item(key = "lookup") { LookupCard(lookup) }
                 item(key = "name") {
                     OutlinedTextField(
                         state = nameState,
@@ -295,5 +335,42 @@ private fun SourceTypeGroup(selected: SourceType, onSelect: (SourceType) -> Unit
                 }
             }
         }
+    }
+}
+
+private sealed interface Lookup {
+    data object Idle : Lookup
+    data object Loading : Lookup
+    data class Found(val version: String, val file: String, val size: Long, val pre: Boolean, val count: Int) : Lookup
+    data class Failed(val message: String) : Lookup
+}
+
+@Composable
+private fun LookupCard(lookup: Lookup) {
+    val c = MaterialTheme.colorScheme
+    when (lookup) {
+        Lookup.Idle -> Unit
+        Lookup.Loading -> SegmentedListItem(
+            onClick = {}, shapes = ListItemDefaults.segmentedShapes(0, 1), colors = groupedItemColors(),
+            leadingContent = { Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { LoadingIndicator(Modifier.size(36.dp)) } },
+            supportingContent = { Text("Reading the releases") },
+            modifier = Modifier.padding(top = 8.dp),
+        ) { Text("Looking it up…") }
+        is Lookup.Found -> SegmentedListItem(
+            onClick = {}, shapes = ListItemDefaults.segmentedShapes(0, 1),
+            colors = groupedItemColors(),
+            leadingContent = { Icon(painterResource(Symbols.CheckCircleFill), null, tint = c.primary, modifier = Modifier.size(40.dp)) },
+            supportingContent = {
+                Text(listOfNotNull(lookup.file, lookup.size.takeIf { it > 0 }?.let { mb(it) }, "${lookup.count} releases").joinToString(" · "))
+            },
+            modifier = Modifier.padding(top = 8.dp),
+        ) { Text("Found ${lookup.version}" + if (lookup.pre) " (pre-release)" else "") }
+        is Lookup.Failed -> SegmentedListItem(
+            onClick = {}, shapes = ListItemDefaults.segmentedShapes(0, 1),
+            colors = ListItemDefaults.segmentedColors(containerColor = c.errorContainer),
+            leadingContent = { RoundIcon(Symbols.Error, tertiary = true) },
+            supportingContent = { Text(lookup.message) },
+            modifier = Modifier.padding(top = 8.dp),
+        ) { Text("Heads up") }
     }
 }
