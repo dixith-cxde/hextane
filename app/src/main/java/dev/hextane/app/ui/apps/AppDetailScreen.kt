@@ -221,9 +221,9 @@ fun AppDetailScreen(appId: String, onClose: () -> Unit) {
                                         ) { BtnLabel(Symbols.Refresh, "Check again") }
                                     }
                                     if (installed != null) OutlinedButton(
-                                        onClick = { actions.uninstall(app.packageName!!) }, shapes = ButtonDefaults.shapesFor(big),
+                                        onClick = { actions.appInfo(app.packageName!!) }, shapes = ButtonDefaults.shapesFor(big),
                                         modifier = Modifier.height(big),
-                                    ) { Text("Uninstall") }
+                                    ) { Text("App info") }
                                 }
                             }
                         }

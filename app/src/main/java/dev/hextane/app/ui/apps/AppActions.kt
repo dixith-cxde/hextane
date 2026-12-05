@@ -58,8 +58,11 @@ class AppActions(private val context: Context, private val askPermission: (then:
 
     fun canOpen(pkg: String?) = pkg != null && context.packageManager.getLaunchIntentForPackage(pkg) != null
 
-    fun uninstall(pkg: String) {
-        context.startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:$pkg")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    /** Android's App info page, where Uninstall, storage and permissions live (no delete permission needed). */
+    fun appInfo(pkg: String) {
+        context.startActivity(
+            Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
     }
 
     fun openUrl(url: String) {

@@ -8,9 +8,14 @@
     <!-- Installing tracked apps (and Hextane's own updates) through Android's installer. -->
     <!-- Every install and update goes through Android's own confirm screen: no silent installs. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- "Updates available" notifications from the background check. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- WorkManager adds these for features Hextane doesn't use. An installer that starts at boot
+         and can run foreground services looks like a dropper to Play Protect, so they're removed.
+         After a reboot, background checks resume the next time Hextane opens. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
 
     <!-- To show installed versions, Hextane only needs to see apps with a launcher icon,
          not every package on the phone (no QUERY_ALL_PACKAGES). -->
@@ -48,6 +53,9 @@
         </activity>
 
         <receiver android:name=".install.InstallReceiver" android:exported="false" />
+
+        <service android:name="androidx.work.impl.foreground.SystemForegroundService" tools:node="remove" />
+        <receiver android:name="androidx.work.impl.background.systemalarm.RescheduleReceiver" tools:node="remove" />
     </application>
 
 </manifest>
