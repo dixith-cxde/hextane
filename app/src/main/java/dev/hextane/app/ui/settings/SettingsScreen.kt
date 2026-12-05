@@ -224,19 +224,16 @@ fun SettingsScreen(bottomPadding: Dp, modifier: Modifier = Modifier) {
             Gap()
             SegmentedListItem(
                 onClick = { set { it.copy(autoInstall = !it.autoInstall) } },
-                enabled = s.checkHours > 0 && Build.VERSION.SDK_INT >= 31,
+                enabled = s.checkHours > 0,
                 shapes = ListItemDefaults.segmentedShapes(3, 5), colors = groupedItemColors(),
                 leadingContent = { RoundIcon(Symbols.Bolt, tertiary = true) },
                 supportingContent = {
-                    Text(
-                        if (Build.VERSION.SDK_INT < 31) "Needs Android 12 or newer"
-                        else "Background checks install updates for apps Hextane installed",
-                    )
+                    Text("Background checks download updates for apps Hextane installed; tap the notification to install")
                 },
                 trailingContent = {
-                    CheckSwitch(s.autoInstall, enabled = s.checkHours > 0 && Build.VERSION.SDK_INT >= 31) { on -> set { it.copy(autoInstall = on) } }
+                    CheckSwitch(s.autoInstall, enabled = s.checkHours > 0) { on -> set { it.copy(autoInstall = on) } }
                 },
-            ) { Text("Update automatically") }
+            ) { Text("Download updates automatically") }
             Gap()
             SegmentedListItem(
                 onClick = { set { it.copy(defaultPreReleases = !it.defaultPreReleases) } },

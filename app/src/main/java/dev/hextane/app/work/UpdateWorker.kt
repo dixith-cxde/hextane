@@ -29,16 +29,14 @@ class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         if (app.store.apps.value.isEmpty()) return Result.success()
         app.store.checkAll()
         var updates = app.store.updatesNow()
-        // Automatic updates: apps Hextane installed itself update without Android asking (12+).
-        if (app.settings.value.autoInstall && Build.VERSION.SDK_INT >= 31 && applicationContext.packageManager.canRequestPackageInstalls()) {
+        // Automatic updates: download in the background for apps Hextane installed; Android then
+        // asks for the OK through a "Tap to finish installing" notification (no silent installs).
+        if (app.settings.value.autoInstall && applicationContext.packageManager.canRequestPackageInstalls()) {
             val auto = updates.filter { it.installedTag != null && it.latest != null && it.latestAsset != null }
             auto.forEach { a -> app.installer.install(app.appScope, a.id, a.latest!!, a.latestAsset!!)?.join() }
-            if (auto.isNotEmpty()) {
-                // Give Android a moment to report back, then notify only about what's still pending.
-                kotlinx.coroutines.delay(5_000)
-                app.store.reloadInstalled()
-                updates = app.store.updatesNow()
-            }
+            // Those already have their own notification.
+            val prepared = auto.map { it.id }.toSet()
+            updates = updates.filterNot { it.id in prepared }
         }
         if (updates.isNotEmpty() && app.settings.value.notify) notifyUpdates(applicationContext, updates.map { it.name })
         return Result.success()

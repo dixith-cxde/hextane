@@ -6,9 +6,9 @@ Hextane checks public sources for new releases (pre-releases too), downloads the
 
 ## Features
 
-- Real release checks, APK downloads and installs; apps Hextane installed update without a confirm screen on Android 12+
+- Real release checks, APK downloads and installs; every install and update goes through Android's own confirm screen
 - Install any listed release, including pre-releases, from an app's page
-- Background update checks (WorkManager) with notifications, Wi-Fi only option, and optional automatic updates for apps Hextane installed
+- Background update checks (WorkManager) with notifications, Wi-Fi only option, and optional background downloads of updates (tap the notification to install)
 - Checks on open when the last check is over 30 minutes old
 - Downloads verified against the SHA-256 checksum GitHub publishes for release files
 - Release notes rendered from Markdown, with tappable links

@@ -6,15 +6,20 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Installing tracked apps (and Hextane's own updates) through Android's installer. -->
+    <!-- Every install and update goes through Android's own confirm screen: no silent installs. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
-    <!-- An app installer has to see which versions of the tracked apps are installed. -->
-    <uses-permission
-        android:name="android.permission.QUERY_ALL_PACKAGES"
-        tools:ignore="QueryAllPackagesPermission" />
     <!-- "Updates available" notifications from the background check. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- To show installed versions, Hextane only needs to see apps with a launcher icon,
+         not every package on the phone (no QUERY_ALL_PACKAGES). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
 
     <application
         android:name=".HextaneApp"
