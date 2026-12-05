@@ -1,25 +1,37 @@
 name: Release
 
-# Builds a signed release APK and publishes it as a GitHub Release.
-# Trigger: push a tag like v0.2.0 (or v0.2.0-beta.1 for a pre-release),
-# or run it by hand from the Actions tab with a tag name.
-# Skips tag pushes when the commit message contains [no release].
+# Builds a signed release APK and publishes it as a GitHub Release, which Hextane's in-app
+# updater then offers to every install.
+#
+# Triggers:
+#   - every push to main: bumps the minor version from the latest vX.Y.Z tag (0.1.0 -> 0.2.0).
+#     "[patch]" or "[major]" in the commit message picks that bump instead;
+#     "[no release]" skips the build.
+#   - pushing a tag yourself (v0.3.0, or v0.3.0-beta.1 for a pre-release) releases exactly that.
+#   - Actions tab -> Release -> Run workflow, with a bump or an exact tag.
+# Nothing is committed: the version only goes to Gradle for this build, and the tag is created
+# by the release itself. versionCode = major*10000 + minor*100 + patch, always increasing.
 
 on:
   push:
-    tags:
-      - "v*"
+    branches: [main]
+    tags: ["v*"]
   workflow_dispatch:
     inputs:
+      bump:
+        description: "Version bump (ignored when a tag is given)"
+        type: choice
+        options: [minor, patch, major]
+        default: minor
       tag:
-        description: "Tag to release, e.g. v0.2.0 (created if it does not exist)"
-        required: true
+        description: "Exact tag to release instead, e.g. v0.3.0-beta.1 (optional)"
+        required: false
 
 permissions:
   contents: write # lets the built-in GITHUB_TOKEN create the release; no personal token needed
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release
   cancel-in-progress: false
 
 jobs:
@@ -27,11 +39,46 @@ jobs:
     if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[no release]')
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
     steps:
       - name: Check out
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # tags, to find the last version
+
+      - name: Work out the version
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_BUMP: ${{ inputs.bump }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            tag="${GITHUB_REF_NAME}"
+          elif [ -n "${INPUT_TAG:-}" ]; then
+            tag="${INPUT_TAG}"
+          else
+            last=$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | grep -v -- - | head -1)
+            last="${last:-v0.0.0}"
+            bump="${INPUT_BUMP:-}"
+            if [ -z "$bump" ]; then
+              case "$COMMIT_MSG" in *"[major]"*) bump=major ;; *"[patch]"*) bump=patch ;; *) bump=minor ;; esac
+            fi
+            IFS=. read -r major minor patch <<< "${last#v}"
+            case "$bump" in
+              major) major=$((major + 1)); minor=0; patch=0 ;;
+              minor) minor=$((minor + 1)); patch=0 ;;
+              patch) patch=$((patch + 1)) ;;
+            esac
+            tag="v$major.$minor.$patch"
+            echo "Bumping $last -> $tag ($bump)"
+          fi
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null && [ "${GITHUB_REF_TYPE}" != "tag" ] && [ -z "${INPUT_TAG:-}" ]; then
+            echo "::error::Tag $tag already exists"; exit 1
+          fi
+          core="${tag#v}"; core="${core%%-*}"
+          IFS=. read -r ma mi pa <<< "$core"
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+          echo "HEXTANE_VERSION_CODE=$(( ${ma:-0} * 10000 + ${mi:-0} * 100 + ${pa:-0} ))" >> "$GITHUB_ENV"
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -70,7 +117,6 @@ jobs:
           HEXTANE_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           HEXTANE_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           HEXTANE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          HEXTANE_VERSION_CODE: ${{ github.run_number }}
         run: |
           export HEXTANE_VERSION_NAME="${TAG#v}"
           ./gradlew :app:assembleRelease --no-configuration-cache

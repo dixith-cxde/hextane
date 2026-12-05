@@ -69,4 +69,12 @@ Alternatively, pass `HEXTANE_KEYSTORE`, `HEXTANE_KEYSTORE_PASSWORD`, `HEXTANE_KE
 ./gradlew :app:assembleRelease
 ```
 
-You can override `versionCode` and `versionName` with `HEXTANE_VERSION_CODE` and `HEXTANE_VERSION_NAME`. Pushing a `v*` tag triggers [the release workflow](.github/workflows/release.yml) to build, sign, and publish the APK and its SHA-256 checksum on GitHub Releases (skipped if the commit message contains `[no release]`).
+You can override `versionCode` and `versionName` with `HEXTANE_VERSION_CODE` and `HEXTANE_VERSION_NAME`.
+
+### Automatic releases
+
+[The release workflow](.github/workflows/release.yml) runs on every push to `main`: it bumps the minor version from the latest `vX.Y.Z` tag, builds and signs the APK, and publishes it (with its SHA-256) as a GitHub Release, which installed copies of Hextane then offer as an in-app update.
+
+- `[patch]` or `[major]` in the commit message picks that bump instead; `[no release]` skips the build.
+- Pushing a tag yourself (`v0.3.0`, or `v0.3.0-beta.1` for a pre-release) releases exactly that version.
+- It can also be run from the Actions tab with a bump or an exact tag.
