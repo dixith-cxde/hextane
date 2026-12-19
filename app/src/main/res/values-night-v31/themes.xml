@@ -1,0 +1,10 @@
+<resources>
+    <!-- Android 12+ always shows a system splash. Keep it blank (window color, no icon) and let the
+         app's own splash (ui/splash/Splash.kt) draw the mark, so there is one animation, not two. -->
+    <style name="Theme.Hextane" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/window_bg</item>
+        <item name="android:windowSplashScreenBackground">@color/window_bg</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+        <item name="android:windowSplashScreenAnimationDuration">0</item>
+    </style>
+</resources>

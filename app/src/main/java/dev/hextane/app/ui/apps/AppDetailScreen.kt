@@ -68,7 +68,9 @@ import dev.hextane.app.ui.components.Gap
 import dev.hextane.app.ui.components.Header
 import dev.hextane.app.ui.components.MarkdownText
 import dev.hextane.app.ui.components.RoundIcon
+import dev.hextane.app.ui.components.HextaneMark
 import dev.hextane.app.ui.components.Symbols
+import dev.hextane.app.ui.components.UpdateButton
 import dev.hextane.app.ui.components.Tag
 import dev.hextane.app.ui.components.ago
 import dev.hextane.app.ui.components.groupedItemColors
@@ -156,7 +158,7 @@ fun AppDetailScreen(appId: String, onClose: () -> Unit) {
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     AppIcon(app, installed = installed != null, size = 88.dp)
                     Spacer(Modifier.width(16.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             when (status) {
                                 AppStatus.Update -> "Update available"
@@ -177,10 +179,10 @@ fun AppDetailScreen(appId: String, onClose: () -> Unit) {
             }
 
             item(key = "actions") {
-                Column(Modifier.padding(top = 12.dp).animateContentSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    AnimatedContent(state, contentKey = { it?.javaClass }, label = "installStep") { s ->
+                Column(Modifier.fillMaxWidth().padding(top = 12.dp).animateContentSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    AnimatedContent(state, Modifier.fillMaxWidth(), contentKey = { it?.javaClass }, label = "installStep") { s ->
                         when (s) {
-                            is InstallState.Downloading -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            is InstallState.Downloading -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 val p = s.progress
                                 if (p != null) LinearWavyProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth())
                                 else LinearWavyProgressIndicator(Modifier.fillMaxWidth())
@@ -193,20 +195,20 @@ fun AppDetailScreen(appId: String, onClose: () -> Unit) {
                                     TextButton(onClick = { actions.cancel(app.id) }) { Text("Cancel") }
                                 }
                             }
-                            InstallState.Installing -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            InstallState.Installing -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 LoadingIndicator(Modifier.size(40.dp))
-                                Text("Confirm on Android's screen", style = MaterialTheme.typography.bodyMedium)
+                                Text("Confirm on Android's screen", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                             }
-                            else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            else -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 if (s is InstallState.Failed) Text(s.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     val big = ButtonDefaults.MediumContainerHeight
                                     val canInstall = app.latestAsset != null
                                     when {
-                                        status == AppStatus.Update && canInstall -> Button(
-                                            onClick = { actions.install(app) }, shapes = ButtonDefaults.shapesFor(big),
-                                            modifier = Modifier.weight(1f).height(big),
-                                        ) { BtnLabel(Symbols.Update, "Update to ${app.latest?.version}") }
+                                        status == AppStatus.Update && canInstall -> UpdateButton(
+                                            "Update to ${app.latest?.version}", { actions.install(app) },
+                                            Modifier.weight(1f), height = big,
+                                        )
                                         status == AppStatus.NotInstalled && canInstall -> Button(
                                             onClick = { actions.install(app) }, shapes = ButtonDefaults.shapesFor(big),
                                             modifier = Modifier.weight(1f).height(big),
@@ -223,7 +225,7 @@ fun AppDetailScreen(appId: String, onClose: () -> Unit) {
                                     if (installed != null) OutlinedButton(
                                         onClick = { actions.appInfo(app.packageName!!) }, shapes = ButtonDefaults.shapesFor(big),
                                         modifier = Modifier.height(big),
-                                    ) { Text("App info") }
+                                    ) { Text("App info", style = ButtonDefaults.textStyleFor(big)) }
                                 }
                             }
                         }
@@ -238,7 +240,7 @@ fun AppDetailScreen(appId: String, onClose: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(painterResource(Symbols.Error), null, tint = MaterialTheme.colorScheme.onErrorContainer)
-                    Text(app.error, color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodyMedium)
+                    Text(app.error, color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 }
             }
 

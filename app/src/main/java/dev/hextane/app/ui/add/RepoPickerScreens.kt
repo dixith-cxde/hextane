@@ -32,6 +32,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -233,12 +234,14 @@ private fun LazyListScope.results(
             Text(
                 state.message,
                 color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(16.dp),
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 16.dp),
             )
         }
         is LoadState.Done -> {
             if (state.repos.isEmpty()) {
-                item(key = "empty") { Text(emptyText, modifier = Modifier.padding(16.dp)) }
+                item(key = "empty") {
+                    Text(emptyText, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 4.dp, vertical = 16.dp))
+                }
             } else {
                 item(key = "results-header") { SectionHeader("${state.repos.size} results") }
                 itemsIndexed(state.repos, key = { _, repo -> repo.url }) { index, repo ->
@@ -265,7 +268,7 @@ private fun PickerScaffold(
             MediumFlexibleTopAppBar(
                 title = { Text(title) },
                 navigationIcon = {
-                    IconButton(onClick = onClose) {
+                    IconButton(onClick = onClose, shapes = IconButtonDefaults.shapes()) {
                         Icon(painterResource(Symbols.ArrowBack), contentDescription = "Back")
                     }
                 },
@@ -321,7 +324,9 @@ fun BigActionButton(
 private fun selectedColors(checked: Boolean): ListItemColors {
     val c = MaterialTheme.colorScheme
     val bg by animateColorAsState(if (checked) c.secondaryContainer else c.surfaceContainerHigh, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "pickBg")
-    return ListItemDefaults.segmentedColors(containerColor = bg)
+    val fg by animateColorAsState(if (checked) c.onSecondaryContainer else c.onSurface, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "pickFg")
+    val sub by animateColorAsState(if (checked) c.onSecondaryContainer else c.onSurfaceVariant, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "pickSub")
+    return ListItemDefaults.segmentedColors(containerColor = bg, contentColor = fg, supportingContentColor = sub)
 }
 
 /** The repo's letter icon; picked, it turns into a check on a cookie shape. */

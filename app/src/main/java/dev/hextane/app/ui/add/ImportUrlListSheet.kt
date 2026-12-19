@@ -3,6 +3,7 @@ package dev.hextane.app.ui.add
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
@@ -49,6 +50,7 @@ fun ImportUrlListSheet(
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
             modifier = Modifier
+                .fillMaxWidth()
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 24.dp)
                 .imePadding(),
@@ -85,8 +87,8 @@ fun ImportUrlListSheet(
                     scope.launch { sheetState.hide() }.invokeOnCompletion { onImported(fresh.size) }
                 },
                 enabled = fresh.isNotEmpty(),
-                shapes = ButtonDefaults.shapes(),
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                shapes = ButtonDefaults.shapesFor(ButtonDefaults.MediumContainerHeight),
+                modifier = Modifier.padding(top = 4.dp).fillMaxWidth().height(ButtonDefaults.MediumContainerHeight),
                 contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.MediumContainerHeight),
             ) {
                 Text(

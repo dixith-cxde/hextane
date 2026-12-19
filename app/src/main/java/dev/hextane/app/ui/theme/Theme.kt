@@ -95,6 +95,12 @@ fun seedScheme(seed: Int, dark: Boolean, style: PaletteStyle): ColorScheme {
     )
 }
 
+/** Paper is hand-tuned; every other palette comes from its seed. */
+fun schemeFor(palette: Palette, dark: Boolean, style: PaletteStyle): ColorScheme {
+    val seeded = seedScheme(palette.seed, dark, style)
+    return if (palette == Palette.Paper) paperScheme(dark, seeded) else seeded
+}
+
 /** Pure black for OLED screens: the page goes black, containers stay a step above it. */
 private fun ColorScheme.pureBlack(): ColorScheme = copy(
     background = Color.Black, surface = Color.Black, surfaceDim = Color.Black,
@@ -121,19 +127,20 @@ fun HextaneTheme(settings: AppSettings, content: @Composable () -> Unit) {
         if (dynamic) {
             if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         } else {
-            seedScheme(settings.palette.seed, dark, settings.style)
+            schemeFor(settings.palette, dark, settings.style)
         }
     }
     val scheme = if (dark && settings.pureBlack) base.pureBlack() else base
     MaterialExpressiveTheme(
         colorScheme = scheme,
         motionScheme = MotionScheme.expressive(),
+        typography = remember(settings.look) { lookTypography(settings.look) },
         content = content,
     )
 }
 
 /** For the palette picker: a palette's three accents, without building the whole theme. */
 fun paletteSwatch(palette: Palette, dark: Boolean, style: PaletteStyle): Triple<Color, Color, Color> {
-    val s = seedScheme(palette.seed, dark, style)
+    val s = schemeFor(palette, dark, style)
     return Triple(s.primary, s.secondaryContainer, s.tertiary)
 }

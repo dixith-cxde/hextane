@@ -6,10 +6,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import dev.hextane.app.ui.AppRoot
+import dev.hextane.app.ui.components.Symbols
+import dev.hextane.app.data.ThemeMode
 import dev.hextane.app.ui.theme.HextaneTheme
 
 class MainActivity : ComponentActivity() {
@@ -23,7 +26,37 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) handle(intent)
         setContent {
             val settings by hextane.settings.settings.collectAsStateWithLifecycle()
-            HextaneTheme(settings) { AppRoot(this) }
+            // Tell the system the app's own Light/Dark choice (Android 12+), so the window shown
+            // before Compose draws matches it instead of flashing the system theme.
+            // The activity handles uiMode changes itself (manifest), so a Theme switch doesn't
+            // rebuild it; only the system bars need telling which icons to use.
+            val dark = dev.hextane.app.ui.theme.isDark(settings)
+            androidx.compose.runtime.LaunchedEffect(dark) {
+                val style = androidx.activity.SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT) { dark }
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            }
+            androidx.compose.runtime.LaunchedEffect(settings.theme) {
+                if (android.os.Build.VERSION.SDK_INT >= 31) {
+                    val mode = when (settings.theme) {
+                        ThemeMode.System -> android.app.UiModeManager.MODE_NIGHT_AUTO
+                        ThemeMode.Light -> android.app.UiModeManager.MODE_NIGHT_NO
+                        ThemeMode.Dark -> android.app.UiModeManager.MODE_NIGHT_YES
+                    }
+                    getSystemService(android.app.UiModeManager::class.java)?.setApplicationNightMode(mode)
+                }
+            }
+            // Look swaps the icon set; Symbols.sketch is snapshot state, so screens just recompose.
+            androidx.compose.runtime.LaunchedEffect(settings.look) {
+                Symbols.sketch = settings.look == dev.hextane.app.data.Look.Sketch
+            }
+            // Splash once per launch (not on rotation or a Look switch, which rebuild the activity).
+            var splash by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(savedInstanceState == null) }
+            HextaneTheme(settings) {
+                androidx.compose.foundation.layout.Box {
+                    AppRoot(this@MainActivity)
+                    if (splash) dev.hextane.app.ui.splash.SplashOverlay { splash = false }
+                }
+            }
         }
     }
 

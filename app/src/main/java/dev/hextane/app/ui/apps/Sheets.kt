@@ -53,7 +53,7 @@ fun LinkAppSheet(current: String?, onDismiss: () -> Unit, onPick: (String?) -> U
     val query = rememberTextFieldState()
     val q = query.text.toString().trim()
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Which app is it?", style = MaterialTheme.typography.headlineSmallEmphasized)
             Text(
                 "Pick the installed app this entry belongs to. Hextane then shows its version and offers updates.",
@@ -109,18 +109,18 @@ private fun InstalledIcon(pkg: String) {
 @Composable
 fun RemoveSheet(name: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("Remove $name?", style = MaterialTheme.typography.headlineSmallEmphasized)
             Text(
                 "Hextane stops tracking it. The app itself stays installed on your phone.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onDismiss, shapes = ButtonDefaults.shapes(), modifier = Modifier.weight(1f).height(56.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onDismiss, shapes = ButtonDefaults.shapesFor(ButtonDefaults.MediumContainerHeight), modifier = Modifier.weight(1f).height(ButtonDefaults.MediumContainerHeight)) {
                     Text("Keep", style = MaterialTheme.typography.titleMediumEmphasized)
                 }
                 Button(
-                    onConfirm, shapes = ButtonDefaults.shapes(), modifier = Modifier.weight(1f).height(56.dp),
+                    onConfirm, shapes = ButtonDefaults.shapesFor(ButtonDefaults.MediumContainerHeight), modifier = Modifier.weight(1f).height(ButtonDefaults.MediumContainerHeight),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError),
                 ) { Text("Remove", style = MaterialTheme.typography.titleMediumEmphasized) }
             }

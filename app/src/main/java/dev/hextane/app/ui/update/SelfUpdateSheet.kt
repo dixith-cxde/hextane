@@ -6,7 +6,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -67,10 +66,10 @@ fun SelfUpdatePrompt() {
     }
 
     ModalBottomSheet(onDismissRequest = ::later, sheetState = sheet) {
-        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Hextane ${release.version} is ready", style = MaterialTheme.typography.headlineSmallEmphasized)
+                    Text("Hextane ${release.version} is ready", style = MaterialTheme.typography.headlineSmallEmphasized, modifier = Modifier.weight(1f, fill = false))
                     if (release.prerelease) Tag("Pre-release")
                 }
                 Text(
@@ -82,9 +81,9 @@ fun SelfUpdatePrompt() {
                 release.notes,
                 modifier = Modifier.fillMaxWidth().heightIn(max = 240.dp).verticalScroll(rememberScrollState()),
             )
-            AnimatedContent(state, contentKey = { it::class }, label = "selfUpdate") { s ->
+            AnimatedContent(state, Modifier.fillMaxWidth(), contentKey = { it::class }, label = "selfUpdate") { s ->
                 when (s) {
-                    is SelfUpdateState.Downloading -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    is SelfUpdateState.Downloading -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         val p = s.progress
                         if (p != null) LinearWavyProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth())
                         else LinearWavyProgressIndicator(Modifier.fillMaxWidth())
@@ -93,24 +92,23 @@ fun SelfUpdatePrompt() {
                             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    is SelfUpdateState.Installing -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    is SelfUpdateState.Installing -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         LoadingIndicator(Modifier.size(40.dp))
-                        Text("Confirm on Android's screen · Hextane restarts when done", style = MaterialTheme.typography.bodyMedium)
+                        Text("Confirm on Android's screen · Hextane restarts when done", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                     }
-                    else -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    else -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         if (s is SelfUpdateState.Failed) Text(s.message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(::later, shapes = ButtonDefaults.shapes(), modifier = Modifier.weight(1f).height(56.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(::later, shapes = ButtonDefaults.shapesFor(ButtonDefaults.MediumContainerHeight), modifier = Modifier.weight(1f).height(ButtonDefaults.MediumContainerHeight)) {
                                 Text("Later", style = MaterialTheme.typography.titleMediumEmphasized)
                             }
-                            Button(::update, shapes = ButtonDefaults.shapes(), modifier = Modifier.weight(1f).height(56.dp)) {
+                            Button(::update, shapes = ButtonDefaults.shapesFor(ButtonDefaults.MediumContainerHeight), modifier = Modifier.weight(1f).height(ButtonDefaults.MediumContainerHeight)) {
                                 Text(if (s is SelfUpdateState.Failed) "Try again" else "Update", style = MaterialTheme.typography.titleMediumEmphasized)
                             }
                         }
                     }
                 }
             }
-            Spacer(Modifier.size(4.dp))
         }
     }
 }

@@ -27,6 +27,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -161,7 +162,9 @@ fun AppRoot(activity: MainActivity) {
 
     BackHandler(enabled = pager.currentPage != 0 && overlay == null && !menuOpen) { goTo(Tab.Apps) }
 
-    CompositionLocalProvider(LocalMessage provides showMessage) {
+    // Pager pages, overlays and onboarding sit in a plain Box: give them the page's content color,
+    // or anything without its own Surface falls back to black text in dark mode.
+    CompositionLocalProvider(LocalMessage provides showMessage, LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         HorizontalPager(
             state = pager,
@@ -170,7 +173,7 @@ fun AppRoot(activity: MainActivity) {
             key = { tabs[it].name },
         ) { page ->
             when (tabs[page]) {
-                Tab.Apps -> AppsScreen(bottomPadding, onOpen = { overlay = Overlay.Detail(it.id) }, onAdd = ::openAdd)
+                Tab.Apps -> AppsScreen(bottomPadding, onOpen = { overlay = Overlay.Detail(it.id) })
                 Tab.Updates -> UpdatesScreen(
                     bottomPadding,
                     onOpen = { overlay = Overlay.Detail(it.id) },

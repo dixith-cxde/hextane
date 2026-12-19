@@ -13,6 +13,7 @@ fun SectionHeader(text: String, modifier: Modifier = Modifier) {
         text = text,
         style = MaterialTheme.typography.titleSmallEmphasized,
         color = MaterialTheme.colorScheme.primary,
-        modifier = modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
+        // Same inset as Header: callers already sit in 16dp page padding.
+        modifier = modifier.padding(start = 4.dp, end = 4.dp, top = 24.dp, bottom = 8.dp),
     )
 }

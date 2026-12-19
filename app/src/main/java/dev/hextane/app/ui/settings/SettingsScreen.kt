@@ -71,6 +71,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import dev.hextane.app.data.AppSettings
 import dev.hextane.app.data.Palette
+import dev.hextane.app.data.Look
 import dev.hextane.app.data.PaletteStyle
 import dev.hextane.app.data.ThemeMode
 import dev.hextane.app.hextane
@@ -132,20 +133,40 @@ fun SettingsScreen(bottomPadding: Dp, modifier: Modifier = Modifier) {
             Modifier.fillMaxSize().verticalScroll(rememberScrollState())
                 .padding(top = inner.calculateTopPadding()).padding(horizontal = 16.dp).padding(bottom = bottomPadding),
         ) {
+            // Keyed on the colors: list items animate their own container color, so after a Theme or
+            // Look switch they would fade in late. Starting them fresh makes the whole page switch at once.
+            androidx.compose.runtime.key(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.primary) {
             // ---------- Appearance
+            // Dynamic color only exists on Android 12+; without it the group has one row fewer.
+            val hasDynamic = Build.VERSION.SDK_INT >= 31
+            val appearanceRows = if (hasDynamic) 4 else 3
             Header("Appearance", Modifier.padding(top = 0.dp))
             Column(
                 Modifier.fillMaxWidth().background(c.surfaceContainerHigh, RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 4.dp, bottomEnd = 4.dp)).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text("Theme", style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+                Text("Look", style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
+                // Picking a look also picks its usual colors (Sketch: Paper; Classic: wallpaper
+                // colors where available); either can still be changed below.
+                ConnectedGroup(Look.entries, s.look, { it.label }) { l ->
+                    if (l != s.look) set {
+                        if (l == Look.Sketch) it.copy(look = l, palette = Palette.Paper, dynamicColor = false)
+                        else it.copy(look = l, palette = Palette.Indigo, dynamicColor = hasDynamic)
+                    }
+                }
+                Text(
+                    if (s.look == Look.Sketch) "Hand-drawn icons and illustrations, warm paper colors, Inter"
+                    else "Material Symbols, expressive shapes, Rubik",
+                    style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant,
+                )
+                Text("Theme", style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
                 ConnectedGroup(ThemeMode.entries, s.theme, { it.label }) { t -> set { it.copy(theme = t) } }
             }
             Gap()
-            if (Build.VERSION.SDK_INT >= 31) {
+            if (hasDynamic) {
                 SegmentedListItem(
                     onClick = { set { it.copy(dynamicColor = !it.dynamicColor) } },
-                    shapes = ListItemDefaults.segmentedShapes(1, 4), colors = groupedItemColors(),
+                    shapes = ListItemDefaults.segmentedShapes(1, appearanceRows), colors = groupedItemColors(),
                     leadingContent = { RoundIcon(Symbols.Wallpaper) },
                     supportingContent = { Text("Colors from your wallpaper") },
                     trailingContent = { CheckSwitch(s.dynamicColor) { on -> set { it.copy(dynamicColor = on) } } },
@@ -184,7 +205,7 @@ fun SettingsScreen(bottomPadding: Dp, modifier: Modifier = Modifier) {
             Gap()
             SegmentedListItem(
                 onClick = { set { it.copy(pureBlack = !it.pureBlack) } },
-                shapes = ListItemDefaults.segmentedShapes(3, 4), colors = groupedItemColors(),
+                shapes = ListItemDefaults.segmentedShapes(appearanceRows - 1, appearanceRows), colors = groupedItemColors(),
                 leadingContent = { RoundIcon(Symbols.DarkMode) },
                 supportingContent = { Text("Black background in dark theme, easier on OLED screens") },
                 trailingContent = { CheckSwitch(s.pureBlack) { on -> set { it.copy(pureBlack = on) } } },
@@ -331,6 +352,7 @@ fun SettingsScreen(bottomPadding: Dp, modifier: Modifier = Modifier) {
                 trailingContent = { Icon(painterResource(Symbols.OpenInNew), null, tint = c.onSurfaceVariant) },
             ) { Text("Source code") }
             Spacer(Modifier.height(24.dp))
+            }
         }
     }
 }

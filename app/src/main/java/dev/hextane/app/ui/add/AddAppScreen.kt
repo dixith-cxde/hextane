@@ -39,6 +39,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -161,7 +162,7 @@ fun AddAppScreen(
             MediumFlexibleTopAppBar(
                 title = { Text("Add app") },
                 navigationIcon = {
-                    IconButton(onClick = onClose) {
+                    IconButton(onClick = onClose, shapes = IconButtonDefaults.shapes()) {
                         Icon(painterResource(Symbols.Close), contentDescription = "Close")
                     }
                 },
@@ -312,9 +313,9 @@ private fun LazyListScope.optionGroup(
  */
 @Composable
 private fun SourceTypeGroup(selected: SourceType, onSelect: (SourceType) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
         SourceType.entries.chunked(3).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
                 row.forEachIndexed { index, type ->
                     val checked = type == selected
                     ToggleButton(
@@ -367,7 +368,11 @@ private fun LookupCard(lookup: Lookup) {
         ) { Text("Found ${lookup.version}" + if (lookup.pre) " (pre-release)" else "") }
         is Lookup.Failed -> SegmentedListItem(
             onClick = {}, shapes = ListItemDefaults.segmentedShapes(0, 1),
-            colors = ListItemDefaults.segmentedColors(containerColor = c.errorContainer),
+            colors = ListItemDefaults.segmentedColors(
+                containerColor = c.errorContainer,
+                contentColor = c.onErrorContainer,
+                supportingContentColor = c.onErrorContainer,
+            ),
             leadingContent = { RoundIcon(Symbols.Error, tertiary = true) },
             supportingContent = { Text(lookup.message) },
             modifier = Modifier.padding(top = 8.dp),

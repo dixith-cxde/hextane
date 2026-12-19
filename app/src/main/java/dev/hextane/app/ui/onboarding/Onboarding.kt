@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Surface
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -37,7 +38,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.activity.compose.BackHandler
 import dev.hextane.app.ui.components.RoundIcon
+import dev.hextane.app.ui.components.HextaneMark
 import dev.hextane.app.ui.components.Symbols
+import dev.hextane.app.ui.components.UpdateButton
+import dev.hextane.app.ui.components.Backdrop
 import dev.hextane.app.ui.components.slowSpin
 
 /**
@@ -54,8 +58,10 @@ fun OnboardingScreen(onStart: () -> Unit, onImportObtainium: () -> Unit) {
     val spin by slowSpin(60_000)
     val big = ButtonDefaults.MediumContainerHeight
 
+    // A Surface, not a background: it also sets onSurface as the content color (no black text in dark mode).
+    Surface(Modifier.fillMaxSize(), color = c.surface) {
     Column(
-        Modifier.fillMaxSize().background(c.surface).statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp),
+        Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp),
     ) {
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
@@ -63,8 +69,8 @@ fun OnboardingScreen(onStart: () -> Unit, onImportObtainium: () -> Unit) {
         ) {
             Spacer(Modifier.height(48.dp))
             Box(Modifier.size(148.dp).graphicsLayer { scaleX = pop.value; scaleY = pop.value }, contentAlignment = Alignment.Center) {
-                Box(Modifier.matchParentSize().graphicsLayer { rotationZ = spin }.background(c.primaryContainer, MaterialShapes.Cookie12Sided.toShape()))
-                Icon(painterResource(Symbols.Hextane), null, Modifier.size(72.dp), tint = c.onPrimaryContainer)
+                Backdrop(c.primaryContainer, Modifier.matchParentSize().graphicsLayer { rotationZ = spin })
+                HextaneMark(Modifier.size(72.dp), tint = c.onPrimaryContainer)
             }
             Spacer(Modifier.height(28.dp))
             Text("Welcome to Hextane", style = MaterialTheme.typography.displaySmallEmphasized, textAlign = TextAlign.Center)
@@ -74,7 +80,7 @@ fun OnboardingScreen(onStart: () -> Unit, onImportObtainium: () -> Unit) {
                 style = MaterialTheme.typography.bodyLarge, color = c.onSurfaceVariant, textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(32.dp))
-            Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 Point(Symbols.Code, "Any public source", "GitHub, GitLab, Codeberg, F-Droid, IzzyOnDroid and pages with APK links. No accounts or keys.")
                 Point(Symbols.Update, "Updates, pre-releases too", "Hextane checks in the background and tells you when something new is out.")
                 Point(Symbols.InstallMobile, "You stay in control", "Android asks before every install, and downloads are checked against their published checksums.")
@@ -93,11 +99,12 @@ fun OnboardingScreen(onStart: () -> Unit, onImportObtainium: () -> Unit) {
             }
         }
     }
+    }
 }
 
 @Composable
 private fun Point(icon: Int, title: String, body: String, tertiary: Boolean = false) {
-    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Top) {
         RoundIcon(icon, tertiary = tertiary)
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleMediumEmphasized)

@@ -1,12 +1,19 @@
 package dev.hextane.app.ui.apps
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,15 +23,17 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.Surface
+import androidx.compose.material3.toShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -38,6 +47,7 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -62,7 +72,11 @@ import dev.hextane.app.ui.components.ChipOption
 import dev.hextane.app.ui.components.DropdownChip
 import dev.hextane.app.ui.components.EmptyState
 import dev.hextane.app.ui.components.Header
+import dev.hextane.app.ui.components.Pill
+import dev.hextane.app.ui.components.HextaneMark
 import dev.hextane.app.ui.components.Symbols
+import dev.hextane.app.ui.components.singleLineBaseline
+import dev.hextane.app.ui.components.UpdateButton
 import dev.hextane.app.ui.components.Tag
 import dev.hextane.app.ui.components.groupedItemColors
 import dev.hextane.app.ui.components.pageColor
@@ -79,7 +93,6 @@ enum class AddShortcut { Url, Search, Stars, List, File }
 fun AppsScreen(
     bottomPadding: Dp,
     onOpen: (TrackedApp) -> Unit,
-    onAdd: (AddShortcut) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val hextane = LocalContext.current.hextane
@@ -118,7 +131,13 @@ fun AppsScreen(
                 SortOrder.Status -> list.sortedWith(compareBy({ statusOf(it).ordinal }, { it.name.lowercase() }))
             }
         }
-    val updateCount = apps.count { statusOf(it) == AppStatus.Update }
+    val updates = apps.filter { statusOf(it) == AppStatus.Update }
+    val updateCount = updates.size
+    // What "Update all" may start: has a downloadable asset, isn't track-only, isn't already busy.
+    val installable = updates.filter { a ->
+        a.latestAsset != null && !a.flag("trackOnly") &&
+            states[a.id].let { it !is InstallState.Downloading && it != InstallState.Installing }
+    }
     val refreshing = checking.isNotEmpty()
 
     Scaffold(
@@ -129,10 +148,7 @@ fun AppsScreen(
             // line right under it (no large collapsing title).
             TopAppBar(
                 navigationIcon = {
-                    Icon(
-                        painterResource(Symbols.Hextane), null,
-                        Modifier.padding(start = 16.dp, end = 4.dp).size(26.dp), tint = MaterialTheme.colorScheme.primary,
-                    )
+                    HextaneMark(Modifier.padding(start = 16.dp, end = 4.dp).size(26.dp))
                 },
                 title = {
                     Column {
@@ -161,7 +177,7 @@ fun AppsScreen(
         },
     ) { inner ->
         if (apps.isEmpty()) {
-            EmptyApps(Modifier.padding(top = inner.calculateTopPadding()).padding(bottom = bottomPadding), onAdd)
+            EmptyApps(Modifier.padding(top = inner.calculateTopPadding()).padding(bottom = bottomPadding))
             return@Scaffold
         }
         val pullState = rememberPullToRefreshState()
@@ -176,7 +192,7 @@ fun AppsScreen(
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottomPadding),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = bottomPadding + 16.dp),
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
                 if (searching) item(key = "search") {
@@ -189,6 +205,9 @@ fun AppsScreen(
                         shape = MaterialTheme.shapes.extraLarge,
                     )
                 }
+                if (updates.isNotEmpty() && filter == StatusFilter.All && !searching) item(key = "updates-card") {
+                    UpdatesCard(updates, installable, onUpdateAll = { actions.installAll(installable) }, modifier = Modifier.animateItem())
+                }
                 item(key = "filters") {
                     FilterSortBar(
                         filter = filter, source = source, sort = sort,
@@ -200,7 +219,7 @@ fun AppsScreen(
                 if (visible.isEmpty()) {
                     item(key = "none") {
                         Column(Modifier.fillMaxWidth().padding(top = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("Nothing matches", style = MaterialTheme.typography.titleMediumEmphasized)
+                            Text("Nothing matches", style = MaterialTheme.typography.titleMediumEmphasized, color = MaterialTheme.colorScheme.onSurface)
                             TextButton(onClick = { filter = StatusFilter.All; source = null; query.clearText() }) { Text("Clear filters") }
                         }
                     }
@@ -226,7 +245,7 @@ private fun LazyListScope.section(
     onOpen: (TrackedApp) -> Unit,
 ) {
     if (apps.isEmpty()) return
-    if (title != null) item(key = "h-$title", contentType = "header") { Header(title, Modifier.animateItem()) }
+    if (title != null) item(key = "h-$title", contentType = "header") { Header(title, apps.size, Modifier.animateItem()) }
     itemsIndexed(apps, key = { _, a -> a.id }, contentType = { _, _ -> "app" }) { i, app ->
         AppRow(app, installed[app.packageName], states[app.id], actions, i, apps.size, Modifier.animateItem()) { onOpen(app) }
     }
@@ -245,39 +264,115 @@ fun AppRow(
 ) {
     val status = app.status(installed)
     val c = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
     SegmentedListItem(
         onClick = onClick,
         shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
         colors = groupedItemColors(),
+        interactionSource = interaction,
         modifier = modifier,
-        leadingContent = { AppIcon(app, installed = installed != null) },
-        supportingContent = {
-            val line = when {
-                state is InstallState.Failed -> state.message
-                state is InstallState.Downloading -> "Downloading" + (state.progress?.let { " · ${(it * 100).toInt()}%" } ?: "…")
-                state is InstallState.Installing -> "Installing…"
-                status == AppStatus.Update -> "${installed?.versionName} → ${app.latest?.version}"
-                installed != null -> installed.versionName
-                app.error != null && app.latest == null -> app.error
-                app.latest != null -> "${app.latest.version} available"
-                app.lastChecked == 0L -> "Checking…"
-                else -> "No release yet"
-            }
-            Text(
-                line,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-                color = when {
-                    state is InstallState.Failed || (app.error != null && app.latest == null) -> c.error
-                    status == AppStatus.Update -> c.primary
-                    else -> c.onSurfaceVariant
-                },
-            )
-        },
+        verticalAlignment = Alignment.CenterVertically,
+        leadingContent = { AppIcon(app, installed = installed != null, pressed = pressed) },
+        supportingContent = { VersionLine(app, installed, state, status) },
         trailingContent = { RowAction(app, status, state, actions) },
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(app.name, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Text(
+                app.name,
+                style = MaterialTheme.typography.titleMedium,
+                color = c.onSurface,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
             if (app.latest?.prerelease == true) Tag("Pre")
+        }
+    }
+}
+
+/**
+ * The line under an app's name: what is happening right now, or its versions. An update reads
+ * "installed → [latest]" with the new version in an accent pill.
+ */
+@Composable
+private fun VersionLine(app: TrackedApp, installed: InstalledInfo?, state: InstallState?, status: AppStatus) {
+    val c = MaterialTheme.colorScheme
+    val style = MaterialTheme.typography.bodyMedium
+    @Composable
+    fun line(text: String, color: androidx.compose.ui.graphics.Color = c.onSurfaceVariant) =
+        Text(text, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
+
+    when {
+        state is InstallState.Failed -> line(state.message, c.error)
+        state is InstallState.Downloading -> line("Downloading" + (state.progress?.let { " · ${(it * 100).toInt()}%" } ?: "…"), c.primary)
+        state is InstallState.Installing -> line("Installing…", c.primary)
+        status == AppStatus.Update -> Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.singleLineBaseline(),
+        ) {
+            Text(
+                installed?.versionName.orEmpty(), style = style, color = c.onSurfaceVariant,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+            )
+            Text("→", style = style, color = c.onSurfaceVariant)
+            Pill(app.latest?.version.orEmpty(), Modifier.weight(1f, fill = false), color = c.primaryContainer, content = c.onPrimaryContainer)
+        }
+        installed != null -> line(installed.versionName.orEmpty())
+        app.error != null && app.latest == null -> line(app.error, c.error)
+        app.latest != null -> Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.singleLineBaseline(),
+        ) {
+            Pill(app.latest.version, Modifier.weight(1f, fill = false), color = c.surfaceContainerHighest, content = c.onSurfaceVariant)
+            Text("available", style = style, color = c.onSurfaceVariant, maxLines = 1)
+        }
+        app.lastChecked == 0L -> line("Checking…")
+        else -> line("No release yet")
+    }
+}
+
+/**
+ * Top of the list when updates are waiting: a tinted card with an expressive shape, how many
+ * there are and which, and one button to update everything that can be installed directly.
+ */
+@Composable
+private fun UpdatesCard(updates: List<TrackedApp>, installable: List<TrackedApp>, onUpdateAll: () -> Unit, modifier: Modifier = Modifier) {
+    val c = MaterialTheme.colorScheme
+    Surface(
+        color = c.primaryContainer,
+        contentColor = c.onPrimaryContainer,
+        shape = MaterialTheme.shapes.extraLarge,
+        modifier = modifier.fillMaxWidth().padding(bottom = 8.dp),
+    ) {
+        Row(
+            Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Box(
+                Modifier.size(48.dp).background(c.primary, MaterialShapes.Cookie9Sided.toShape()),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(painterResource(Symbols.UpdateFill), null, tint = c.onPrimary, modifier = Modifier.size(24.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    "${updates.size} update${if (updates.size == 1) "" else "s"} available",
+                    style = MaterialTheme.typography.titleMediumEmphasized,
+                    color = c.onPrimaryContainer,
+                )
+                Text(
+                    updates.joinToString(", ") { it.name },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.onPrimaryContainer.copy(alpha = 0.8f),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (installable.isNotEmpty()) {
+                UpdateButton(if (installable.size == updates.size) "Update all" else "Update ${installable.size}", onUpdateAll)
+            }
         }
     }
 }
@@ -288,45 +383,15 @@ fun sourceIcon(s: SourceType): Int = when (s) {
     SourceType.Html -> Symbols.Language
 }
 
-/** First run: what Hextane does, and one-tap ways to add the first app. */
+/** First run: just the illustration and a title; the + button is the way in. Scrolls on short screens. */
 @Composable
-private fun EmptyApps(modifier: Modifier, onAdd: (AddShortcut) -> Unit) {
-    Column(
-        modifier.fillMaxSize().padding(horizontal = 8.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        EmptyState(
-            icon = Symbols.Package,
-            title = "No apps yet",
-            body = "Track Android apps straight from where they're published. Hextane checks their releases and installs updates for you.",
+private fun EmptyApps(modifier: Modifier) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        Box(
+            Modifier.fillMaxWidth().heightIn(min = maxHeight).verticalScroll(rememberScrollState()),
+            contentAlignment = Alignment.Center,
         ) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Shortcut(Symbols.Link, "Paste a link") { onAdd(AddShortcut.Url) }
-                Shortcut(Symbols.Search, "Search GitHub") { onAdd(AddShortcut.Search) }
-                Shortcut(Symbols.Star, "Import stars") { onAdd(AddShortcut.Stars) }
-                Shortcut(Symbols.FileOpen, "Import from Obtainium") { onAdd(AddShortcut.File) }
-            }
+            EmptyState(icon = Symbols.Package, title = "No apps yet", body = null)
         }
-        Text(
-            "Works with GitHub, GitLab, Codeberg, Forgejo, F-Droid, IzzyOnDroid and web pages with APK links. Pre-releases too.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.outline,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 32.dp),
-        )
     }
-}
-
-@Composable
-private fun Shortcut(icon: Int, label: String, onClick: () -> Unit) {
-    AssistChip(
-        onClick = onClick,
-        label = { Text(label) },
-        leadingIcon = { Icon(painterResource(icon), null, Modifier.size(AssistChipDefaults.IconSize)) },
-        shape = MaterialTheme.shapes.large,
-    )
 }

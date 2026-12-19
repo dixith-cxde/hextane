@@ -52,7 +52,9 @@ import dev.hextane.app.ui.apps.rememberAppActions
 import dev.hextane.app.ui.components.EmptyState
 import dev.hextane.app.ui.components.Header
 import dev.hextane.app.ui.components.RoundIcon
+import dev.hextane.app.ui.components.HextaneMark
 import dev.hextane.app.ui.components.Symbols
+import dev.hextane.app.ui.components.UpdateButton
 import dev.hextane.app.ui.components.ago
 import dev.hextane.app.ui.components.groupedItemColors
 import dev.hextane.app.ui.components.pageColor
@@ -114,7 +116,11 @@ fun UpdatesScreen(bottomPadding: Dp, onOpen: (TrackedApp) -> Unit, onShowSelfUpd
                     SegmentedListItem(
                         onClick = onShowSelfUpdate,
                         shapes = ListItemDefaults.segmentedShapes(0, 1),
-                        colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                        colors = ListItemDefaults.segmentedColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            supportingContentColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                        ),
                         leadingContent = { RoundIcon(Symbols.RocketLaunch, tertiary = true) },
                         supportingContent = { Text("You have ${hextane.selfUpdater.currentVersion} · tap to update") },
                         modifier = Modifier.padding(bottom = 8.dp),
@@ -123,20 +129,13 @@ fun UpdatesScreen(bottomPadding: Dp, onOpen: (TrackedApp) -> Unit, onShowSelfUpd
                 if (updates.isNotEmpty()) {
                     item(key = "all") {
                         val busyCount = updates.count { busy(it.id) }
-                        Button(
+                        UpdateButton(
+                            text = if (updates.size == 1) "Update ${updates[0].name}" else "Update all ${updates.size}",
                             onClick = { actions.installAll(updates.filterNot { busy(it.id) }) },
                             enabled = busyCount < updates.size,
-                            shapes = ButtonDefaults.shapesFor(ButtonDefaults.MediumContainerHeight),
-                            modifier = Modifier.fillMaxWidth().height(ButtonDefaults.MediumContainerHeight).padding(bottom = 4.dp),
-                        ) {
-                            Icon(painterResource(Symbols.DoneAll), null, Modifier.size(ButtonDefaults.iconSizeFor(ButtonDefaults.MediumContainerHeight)))
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                if (updates.size == 1) "Update ${updates[0].name}" else "Update all ${updates.size}",
-                                style = ButtonDefaults.textStyleFor(ButtonDefaults.MediumContainerHeight),
-                                maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+                            height = ButtonDefaults.MediumContainerHeight,
+                            modifier = Modifier.padding(bottom = 4.dp).fillMaxWidth(),
+                        )
                     }
                     item(key = "h") { Header("Ready to install") }
                     itemsIndexed(updates, key = { _, a -> a.id }) { i, app ->
@@ -152,10 +151,17 @@ fun UpdatesScreen(bottomPadding: Dp, onOpen: (TrackedApp) -> Unit, onShowSelfUpd
                                     body = "Add apps from the + button. Their new releases show up here.",
                                 )
                             } else {
+                                // Apps whose last check failed aren't "on the latest release": count only the rest.
+                                val unchecked = apps.count { it.error != null && it.latest == null }
+                                val ok = apps.size - unchecked
                                 EmptyState(
-                                    icon = Symbols.CheckCircle,
-                                    title = "All caught up",
-                                    body = "${apps.size} app${if (apps.size == 1) " is" else "s are"} on the latest release.",
+                                    icon = if (ok == 0) Symbols.CloudOff else Symbols.CheckCircle,
+                                    title = if (ok == 0) "Couldn't check" else "All caught up",
+                                    body = when {
+                                        ok == 0 -> "None of your apps could be checked. They're listed below."
+                                        unchecked == 0 -> "${apps.size} app${if (apps.size == 1) " is" else "s are"} on the latest release."
+                                        else -> "$ok of ${apps.size} apps ${if (ok == 1) "is" else "are"} on the latest release."
+                                    },
                                 ) {
                                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                         FilledTonalButton(onClick = ::checkAll, enabled = !refreshing, shapes = ButtonDefaults.shapes()) {

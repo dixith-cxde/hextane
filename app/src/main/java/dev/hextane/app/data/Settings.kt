@@ -1,7 +1,6 @@
 package dev.hextane.app.data
 
 import android.content.Context
-import android.os.Build
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -10,6 +9,8 @@ enum class ThemeMode(val label: String) { System("System"), Light("Light"), Dark
 
 /** Seed colors for the custom palettes. Each one becomes a full Material scheme. */
 enum class Palette(val label: String, val seed: Int) {
+    /** Hextane's own warm ivory + terracotta "ink on paper" scheme (hand-tuned, not seed math). */
+    Paper("Paper", 0xFFD97757.toInt()),
     Indigo("Indigo", 0xFF4355B9.toInt()),
     Ocean("Ocean", 0xFF0061A4.toInt()),
     Sky("Sky", 0xFF0091EA.toInt()),
@@ -25,15 +26,23 @@ enum class Palette(val label: String, val seed: Int) {
     Mocha("Mocha", 0xFF795548.toInt()),
 }
 
+/**
+ * The app's overall look. Both use the same Material 3 Expressive components; Sketch swaps in
+ * hand-drawn icons and illustrations, the warm Paper colors and Inter, Classic keeps Material
+ * Symbols, expressive shapes and Rubik.
+ */
+enum class Look(val label: String) { Classic("Classic"), Sketch("Sketch") }
+
 /** How strongly the palette's seed colors the scheme (Material color utilities scheme variants). */
 enum class PaletteStyle(val label: String) {
     Tonal("Tonal"), Vibrant("Vibrant"), Expressive("Expressive"), Fidelity("Faithful"),
 }
 
 data class AppSettings(
+    val look: Look = Look.Sketch,
     val theme: ThemeMode = ThemeMode.System,
-    val dynamicColor: Boolean = Build.VERSION.SDK_INT >= 31,
-    val palette: Palette = Palette.Indigo,
+    val dynamicColor: Boolean = false,
+    val palette: Palette = Palette.Paper,
     val style: PaletteStyle = PaletteStyle.Tonal,
     val pureBlack: Boolean = false,
     /** Hours between background checks; 0 turns them off. */
@@ -57,6 +66,7 @@ class SettingsStore(context: Context) {
         val s = change(_settings.value)
         _settings.value = s
         prefs.edit()
+            .putString("look", s.look.name)
             .putString("theme", s.theme.name)
             .putBoolean("dynamic_color", s.dynamicColor)
             .putString("palette", s.palette.name)
@@ -74,7 +84,12 @@ class SettingsStore(context: Context) {
 
     private fun read(): AppSettings {
         val d = AppSettings()
+        // One-time move to the sketch skin: earlier installs saved wallpaper colors / Indigo.
+        if (prefs.getInt("skin", 0) < 1) {
+            prefs.edit().putInt("skin", 1).putString("palette", Palette.Paper.name).putBoolean("dynamic_color", false).apply()
+        }
         return AppSettings(
+            look = enumOr(prefs.getString("look", null), d.look),
             theme = enumOr(prefs.getString("theme", null), d.theme),
             dynamicColor = prefs.getBoolean("dynamic_color", d.dynamicColor),
             palette = enumOr(prefs.getString("palette", null), d.palette),

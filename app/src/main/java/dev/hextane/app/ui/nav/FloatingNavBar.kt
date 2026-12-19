@@ -61,11 +61,15 @@ import androidx.compose.ui.unit.dp
 import dev.hextane.app.ui.components.Symbols
 import kotlin.math.roundToInt
 
-enum class Tab(val label: String, @DrawableRes val icon: Int, @DrawableRes val selectedIcon: Int) {
-    Apps("Apps", Symbols.GridView, Symbols.GridViewFill),
-    Updates("Updates", Symbols.Update, Symbols.UpdateFill),
+enum class Tab(val label: String, private val iconOf: () -> Int, private val selectedOf: () -> Int) {
+    Apps("Apps", { Symbols.GridView }, { Symbols.GridViewFill }),
+    Updates("Updates", { Symbols.Update }, { Symbols.UpdateFill }),
     // Settings is "Hextane itself": its tab shows the app's own mark.
-    Settings("Settings", Symbols.Hextane, Symbols.Hextane),
+    Settings("Settings", { Symbols.Hextane }, { Symbols.Hextane });
+
+    /** Read each time, so a Look change (Material vs hand-drawn icons) takes effect. */
+    @get:DrawableRes val icon: Int get() = iconOf()
+    @get:DrawableRes val selectedIcon: Int get() = selectedOf()
 }
 
 private val BarHeight = 64.dp

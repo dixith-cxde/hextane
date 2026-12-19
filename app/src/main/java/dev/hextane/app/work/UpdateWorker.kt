@@ -20,6 +20,7 @@ import androidx.work.WorkerParameters
 import dev.hextane.app.HextaneApp
 import dev.hextane.app.MainActivity
 import dev.hextane.app.R
+import dev.hextane.app.ui.components.Symbols
 import java.util.concurrent.TimeUnit
 
 /** Checks every tracked app in the background and posts one "updates available" notification. */
@@ -75,7 +76,7 @@ class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
             val n = NotificationCompat.Builder(context, CHANNEL)
-                .setSmallIcon(R.drawable.ic_hextane)
+                .setSmallIcon(Symbols.Hextane)
                 .setContentTitle("Tap to finish installing $label")
                 .setContentText("Android needs your OK for this one")
                 .setContentIntent(pi)
@@ -98,7 +99,7 @@ class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             )
             val title = if (names.size == 1) "${names[0]} has an update" else "${names.size} updates available"
             val n = NotificationCompat.Builder(context, CHANNEL)
-                .setSmallIcon(R.drawable.ic_hextane)
+                .setSmallIcon(Symbols.Hextane)
                 .setContentTitle(title)
                 .setContentText(names.joinToString(", "))
                 .setStyle(NotificationCompat.BigTextStyle().bigText(names.joinToString(", ")))

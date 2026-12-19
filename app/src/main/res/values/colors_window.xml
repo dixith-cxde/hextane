@@ -1,0 +1,5 @@
+<resources>
+    <!-- Window color before Compose draws (paper / charcoal), so the splash animation starts
+         on the same color as its own background. -->
+    <color name="window_bg">#F5F1E8</color>
+</resources>
