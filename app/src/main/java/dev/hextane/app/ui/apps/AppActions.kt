@@ -151,9 +151,9 @@ fun RowAction(app: TrackedApp, status: AppStatus, state: InstallState?, actions:
                 val failed = state is InstallState.Failed
                 val update = status == AppStatus.Update
                 when {
-                    failed -> ActionButton("Retry", ActionTone.Retry, { actions.install(app) })
-                    update -> ActionButton("Update", ActionTone.Update, { actions.install(app) })
-                    else -> ActionButton("Install", ActionTone.Install, { actions.install(app) })
+                    failed -> ActionButton("Retry", ActionTone.Retry, { actions.install(app) }, height = 40.dp)
+                    update -> ActionButton("Update", ActionTone.Update, { actions.install(app) }, height = 40.dp)
+                    else -> ActionButton("Install", ActionTone.Install, { actions.install(app) }, height = 40.dp)
                 }
             }
             ActionKind.None -> Unit

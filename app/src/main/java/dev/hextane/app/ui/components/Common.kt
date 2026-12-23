@@ -338,7 +338,7 @@ enum class ActionTone { Install, Update, Retry, Open, Neutral }
 
 /**
  * The app's one action button (list rows, Updates page, app detail): a bold pill with a rounded
- * glyph. Update is the loud one (solid accent), Install a tinted accent, Retry red. While pressed
+ * glyph. Install and Update are solid accent (told apart by their arrows), Retry red. While pressed
  * the corners squeeze in (M3 Expressive button shapes) and the whole pill dips, then springs back.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -355,8 +355,7 @@ fun ActionButton(
     val c = MaterialTheme.colorScheme
     val (bg, fg) = when (tone) {
         ActionTone.Update -> c.primary to c.onPrimary
-        // A see-through accent tint with accent text: bright in dark mode, airy in light.
-        ActionTone.Install -> c.primary.copy(alpha = 0.18f).compositeOver(c.surface) to (if (c.surface.luminance() > 0.5f) c.primary else androidx.compose.ui.graphics.lerp(c.primary, Color.White, 0.25f))
+        ActionTone.Install -> c.primary to c.onPrimary
         ActionTone.Retry -> c.errorContainer to c.onErrorContainer
         ActionTone.Open, ActionTone.Neutral -> c.secondaryContainer to c.onSecondaryContainer
     }

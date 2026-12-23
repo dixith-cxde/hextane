@@ -161,12 +161,20 @@ fun AppsScreen(
                     ) else Text("Hextane", style = MaterialTheme.typography.titleMediumEmphasized)
                 },
                 actions = {
-                    if (apps.isNotEmpty()) CircleButton(
-                        if (searching) Symbols.Close else Symbols.Search,
-                        if (searching) "Close search" else "Search your apps",
-                        { onSearching(!searching) },
-                        Modifier.padding(end = 12.dp),
-                    )
+                    // Search: a bare bold glyph, no button background; it turns into × while searching.
+                    if (apps.isNotEmpty()) androidx.compose.material3.IconButton(
+                        onClick = { onSearching(!searching) },
+                        shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
+                        modifier = Modifier.padding(end = 8.dp).size(48.dp),
+                    ) {
+                        androidx.compose.animation.Crossfade(searching, label = "searchIcon") { on ->
+                            Icon(
+                                painterResource(if (on) Symbols.CloseBold else Symbols.SearchBold),
+                                if (on) "Close search" else "Search your apps",
+                                Modifier.size(26.dp),
+                            )
+                        }
+                    }
                 },
                 scrollBehavior = scrollBehavior,
                 colors = pageTopBarColors(),
@@ -241,7 +249,7 @@ private fun LazyListScope.section(
     if (apps.isEmpty()) return
     if (title != null) item(key = "h-$title", contentType = "header") { Header(title, apps.size, Modifier.animateItem()) }
     itemsIndexed(apps, key = { _, a -> a.id }, contentType = { _, _ -> "app" }) { i, app ->
-        AppRow(app, installed[app.packageName], states[app.id], actions, i, apps.size, Modifier.animateItem(), flat = true) { onOpen(app) }
+        AppRow(app, installed[app.packageName], states[app.id], actions, i, apps.size, Modifier.animateItem()) { onOpen(app) }
     }
 }
 
@@ -263,19 +271,21 @@ fun AppRow(
     val pressed by interaction.collectIsPressedAsState()
     SegmentedListItem(
         onClick = onClick,
-        shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
+        shapes = dev.hextane.app.ui.components.bubbleShapes(index, count),
         colors = if (flat) ListItemDefaults.segmentedColors(containerColor = androidx.compose.ui.graphics.Color.Transparent) else groupedItemColors(),
         interactionSource = interaction,
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        leadingContent = { AppIcon(app, installed = installed != null, pressed = pressed, size = if (flat) 40.dp else 44.dp) },
+        // Roomy rows: more air above and below, a bigger icon, so each group reads as a solid card.
+        contentPadding = PaddingValues(start = 16.dp, end = 14.dp, top = 16.dp, bottom = 16.dp),
+        leadingContent = { AppIcon(app, installed = installed != null, pressed = pressed, size = if (flat) 40.dp else 52.dp) },
         supportingContent = { VersionLine(app, installed, state, status) },
         trailingContent = { RowAction(app, status, state, actions) },
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 app.name,
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
                 color = c.onSurface,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),

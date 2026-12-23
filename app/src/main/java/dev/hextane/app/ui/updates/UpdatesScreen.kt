@@ -91,9 +91,7 @@ fun UpdatesScreen(bottomPadding: Dp, onBack: (() -> Unit)? = null, onOpen: (Trac
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = pageColor(),
         topBar = {
-            dev.hextane.app.ui.components.PageBar("Updates", onBack, scrollBehavior = scrollBehavior) {
-                dev.hextane.app.ui.components.CircleButton(Symbols.Refresh, "Check now", { checkAll() }, size = 36.dp, enabled = !refreshing)
-            }
+            dev.hextane.app.ui.components.PageBar("Updates", onBack, scrollBehavior = scrollBehavior)
         },
     ) { inner ->
         val pullState = rememberPullToRefreshState()

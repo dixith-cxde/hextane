@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
@@ -73,20 +74,23 @@ fun ViewSwitcher(
 ) {
     var open by remember { mutableStateOf(false) }
     val label = listOfNotNull(filter.label, source?.label).joinToString(" · ")
-    val h = ButtonDefaults.ExtraSmallContainerHeight
+    val h = 46.dp
     val c = MaterialTheme.colorScheme
     FilledTonalButton(
         onClick = { open = true },
         shapes = ButtonDefaults.shapesFor(h),
         colors = ButtonDefaults.filledTonalButtonColors(containerColor = c.surfaceContainerHigh, contentColor = c.onSurface),
-        contentPadding = PaddingValues(start = 12.dp, end = 8.dp),
-        modifier = Modifier.heightIn(min = h),
+        contentPadding = PaddingValues(start = 16.dp, end = 12.dp),
+        modifier = Modifier.heightIn(min = h).widthIn(min = 150.dp),
     ) {
-        Icon(painterResource(filter.icon()), null, Modifier.size(16.dp))
+        Icon(painterResource(filter.icon()), null, Modifier.size(20.dp), tint = c.primary)
+        Spacer(Modifier.width(8.dp))
+        Text(
+            label, style = MaterialTheme.typography.labelLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+        )
         Spacer(Modifier.width(6.dp))
-        Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Spacer(Modifier.width(2.dp))
-        Icon(painterResource(Symbols.KeyboardArrowDown), null, Modifier.size(18.dp), tint = c.onSurfaceVariant)
+        Icon(painterResource(Symbols.KeyboardArrowDown), null, Modifier.size(20.dp), tint = c.onSurfaceVariant)
     }
 
     if (open) ChoiceSheet(title = "View", onDismiss = { open = false }) {
@@ -131,14 +135,16 @@ private fun <T> CardGroup(
     onPick: (T) -> Unit,
 ) {
     val c = MaterialTheme.colorScheme
-    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         options.forEachIndexed { i, o ->
             val on = selected(o)
-            val bg by animateColorAsState(if (on) c.primaryContainer.copy(alpha = 0.55f) else dev.hextane.app.ui.theme.cardColor(), MaterialTheme.motionScheme.defaultEffectsSpec(), label = "cardBg")
+            val bg by animateColorAsState(if (on) c.primaryContainer else dev.hextane.app.ui.theme.cardColor(), MaterialTheme.motionScheme.defaultEffectsSpec(), label = "cardBg")
+            // Roomy, bubbly cards: big outer corners on the group, more height per option.
             SegmentedListItem(
                 onClick = { onPick(o) },
-                shapes = ListItemDefaults.segmentedShapes(i, options.size),
+                shapes = dev.hextane.app.ui.components.bubbleShapes(i, options.size),
                 colors = ListItemDefaults.segmentedColors(containerColor = bg),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 18.dp, bottom = 18.dp),
                 leadingContent = { RoundIcon(icon(o), tertiary = on) },
                 supportingContent = hint?.let { h -> { Text(h(o)) } },
                 trailingContent = if (on) {

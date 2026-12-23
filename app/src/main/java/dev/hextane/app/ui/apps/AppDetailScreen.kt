@@ -1,5 +1,6 @@
 package dev.hextane.app.ui.apps
 
+import androidx.compose.foundation.basicMarquee
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
@@ -112,16 +113,12 @@ fun AppDetailScreen(appId: String, onClose: () -> Unit) {
         containerColor = pageColor(),
         topBar = {
             dev.hextane.app.ui.components.PageBar(
-                title = app.name,
+                title = "",
                 onBack = onClose,
                 scrollBehavior = scrollBehavior,
                 actions = {
-                    dev.hextane.app.ui.components.ButtonPill {
-                    IconButton(onClick = ::recheck, enabled = !isChecking, shapes = IconButtonDefaults.shapes(), modifier = Modifier.size(36.dp)) {
-                        if (isChecking) LoadingIndicator(Modifier.size(20.dp)) else Icon(painterResource(Symbols.Refresh), "Check now", Modifier.size(20.dp))
-                    }
                     Box {
-                        IconButton(onClick = { menu = true }, shapes = IconButtonDefaults.shapes(), modifier = Modifier.size(36.dp)) { Icon(painterResource(Symbols.MoreVert), "More", Modifier.size(20.dp)) }
+                        dev.hextane.app.ui.components.CircleButton(Symbols.MoreVert, "More", { menu = true }, size = 36.dp)
                         DropdownMenuPopup(expanded = menu, onDismissRequest = { menu = false }) {
                             DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 2)) {
                                 DropdownMenuItem(
@@ -145,7 +142,6 @@ fun AppDetailScreen(appId: String, onClose: () -> Unit) {
                             }
                         }
                     }
-                    }
                 },
             )
         },
@@ -159,6 +155,18 @@ fun AppDetailScreen(appId: String, onClose: () -> Unit) {
                     AppIcon(app, installed = installed != null, size = 88.dp)
                     Spacer(Modifier.width(16.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        // The app's name: one line; a name too long to fit scrolls by slowly instead
+                        // of wrapping or being cut off.
+                        Text(
+                            app.name,
+                            style = MaterialTheme.typography.headlineSmallEmphasized,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1, softWrap = false,
+                            modifier = Modifier.fillMaxWidth().basicMarquee(
+                                iterations = Int.MAX_VALUE, initialDelayMillis = 1500, repeatDelayMillis = 2000,
+                                spacing = androidx.compose.foundation.MarqueeSpacing(32.dp), velocity = 40.dp,
+                            ),
+                        )
                         Text(
                             app.repo.uppercase(),
                             style = MaterialTheme.typography.labelSmall,

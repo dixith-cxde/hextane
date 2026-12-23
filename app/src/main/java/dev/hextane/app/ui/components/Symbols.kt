@@ -73,6 +73,8 @@ object Symbols {
     @get:DrawableRes val Wallpaper: Int get() = R.drawable.ms_wallpaper
     @get:DrawableRes val Download: Int get() = R.drawable.ms_download
     @get:DrawableRes val Upgrade: Int get() = R.drawable.ms_upgrade
+    @get:DrawableRes val SearchBold: Int get() = R.drawable.ms_search_bold
+    @get:DrawableRes val CloseBold: Int get() = R.drawable.ms_close_bold
     @get:DrawableRes val Replay: Int get() = R.drawable.ms_replay
     @get:DrawableRes val Wifi: Int get() = R.drawable.ms_wifi
 }
