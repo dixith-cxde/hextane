@@ -71,7 +71,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import dev.hextane.app.data.AppSettings
 import dev.hextane.app.data.Palette
-import dev.hextane.app.data.Look
 import dev.hextane.app.data.PaletteStyle
 import dev.hextane.app.data.ThemeMode
 import dev.hextane.app.hextane
@@ -96,7 +95,7 @@ import dev.hextane.app.update.release
 import dev.hextane.app.work.UpdateWorker
 
 @Composable
-fun SettingsScreen(bottomPadding: Dp, modifier: Modifier = Modifier) {
+fun SettingsScreen(bottomPadding: Dp, onBack: (() -> Unit)? = null, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val app = context.hextane
     val s by app.settings.settings.collectAsStateWithLifecycle()
@@ -126,40 +125,26 @@ fun SettingsScreen(bottomPadding: Dp, modifier: Modifier = Modifier) {
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = pageColor(),
         topBar = {
-            LargeFlexibleTopAppBar(title = { Text("Settings") }, scrollBehavior = scrollBehavior, colors = pageTopBarColors())
+            dev.hextane.app.ui.components.PageBar("Settings", onBack, scrollBehavior = scrollBehavior)
         },
     ) { inner ->
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState())
                 .padding(top = inner.calculateTopPadding()).padding(horizontal = 16.dp).padding(bottom = bottomPadding),
         ) {
-            // Keyed on the colors: list items animate their own container color, so after a Theme or
-            // Look switch they would fade in late. Starting them fresh makes the whole page switch at once.
+            // Keyed on the colors: list items animate their own container color, so after a Theme
+            // switch they would fade in late. Starting them fresh makes the whole page switch at once.
             androidx.compose.runtime.key(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.primary) {
             // ---------- Appearance
             // Dynamic color only exists on Android 12+; without it the group has one row fewer.
             val hasDynamic = Build.VERSION.SDK_INT >= 31
             val appearanceRows = if (hasDynamic) 4 else 3
-            Header("Appearance", Modifier.padding(top = 0.dp))
+            Header("Appearance", Modifier.padding(top = 4.dp))
             Column(
-                Modifier.fillMaxWidth().background(c.surfaceContainerHigh, RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 4.dp, bottomEnd = 4.dp)).padding(16.dp),
+                Modifier.fillMaxWidth().background(dev.hextane.app.ui.theme.cardColor(), RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 4.dp, bottomEnd = 4.dp)).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text("Look", style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
-                // Picking a look also picks its usual colors (Sketch: Paper; Classic: wallpaper
-                // colors where available); either can still be changed below.
-                ConnectedGroup(Look.entries, s.look, { it.label }) { l ->
-                    if (l != s.look) set {
-                        if (l == Look.Sketch) it.copy(look = l, palette = Palette.Paper, dynamicColor = false)
-                        else it.copy(look = l, palette = Palette.Indigo, dynamicColor = hasDynamic)
-                    }
-                }
-                Text(
-                    if (s.look == Look.Sketch) "Hand-drawn icons and illustrations, warm paper colors, Inter"
-                    else "Material Symbols, expressive shapes, Rubik",
-                    style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant,
-                )
-                Text("Theme", style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+                Text("Theme", style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)
                 ConnectedGroup(ThemeMode.entries, s.theme, { it.label }) { t -> set { it.copy(theme = t) } }
             }
             Gap()
@@ -175,7 +160,7 @@ fun SettingsScreen(bottomPadding: Dp, modifier: Modifier = Modifier) {
             }
             val dark = isDark(s)
             Column(
-                Modifier.fillMaxWidth().background(c.surfaceContainerHigh, RoundedCornerShape(4.dp)).padding(16.dp),
+                Modifier.fillMaxWidth().background(dev.hextane.app.ui.theme.cardColor(), RoundedCornerShape(4.dp)).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 Text(
@@ -214,7 +199,7 @@ fun SettingsScreen(bottomPadding: Dp, modifier: Modifier = Modifier) {
             // ---------- Updates
             Header("Checking for updates")
             Column(
-                Modifier.fillMaxWidth().background(c.surfaceContainerHigh, RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 4.dp, bottomEnd = 4.dp)).padding(16.dp),
+                Modifier.fillMaxWidth().background(dev.hextane.app.ui.theme.cardColor(), RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 4.dp, bottomEnd = 4.dp)).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text("Check in the background", style = MaterialTheme.typography.bodyMedium, color = c.onSurfaceVariant)

@@ -31,7 +31,6 @@ import androidx.compose.material3.FloatingActionButtonMenuScope
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,10 +63,9 @@ import kotlin.math.roundToInt
 enum class Tab(val label: String, private val iconOf: () -> Int, private val selectedOf: () -> Int) {
     Apps("Apps", { Symbols.GridView }, { Symbols.GridViewFill }),
     Updates("Updates", { Symbols.Update }, { Symbols.UpdateFill }),
-    // Settings is "Hextane itself": its tab shows the app's own mark.
-    Settings("Settings", { Symbols.Hextane }, { Symbols.Hextane });
+    // Settings is "Hextane itself": an outline of the app mark, filled when selected.
+    Settings("Settings", { Symbols.HextaneOutline }, { Symbols.Hextane });
 
-    /** Read each time, so a Look change (Material vs hand-drawn icons) takes effect. */
     @get:DrawableRes val icon: Int get() = iconOf()
     @get:DrawableRes val selectedIcon: Int get() = selectedOf()
 }
@@ -81,7 +79,7 @@ private val FabBigCorner = 24.dp
 private val FabMenu = 56.dp      // round × while the menu is open
 
 /**
- * Kairo's floating nav: a pill sized to its tabs and the + beside it, centred together, 8dp
+ * The floating nav: a pill sized to its tabs and the + beside it, centred together, 8dp
  * apart. Icons only; the selected tab is a solid primary pill (its name is read by TalkBack).
  * Scrolling down tucks the pill away and grows the +; opening the menu turns + into ×.
  */
@@ -115,7 +113,8 @@ fun FloatingNavBar(
                 .height(BarHeight)
                 .floatShadow(barShape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest, barShape)
-                .padding(horizontal = 8.dp)
+                // 18dp each side: the selected pill keeps clear of the bar's rounded ends.
+                .padding(horizontal = 18.dp)
                 .selectableGroup(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -143,7 +142,7 @@ private fun NavItem(tab: Tab, selected: Boolean, badge: Int, enabled: Boolean, o
             .height(BarHeight)
             .selectable(
                 selected = selected, enabled = enabled, role = Role.Tab, onClick = onClick,
-                interactionSource = interaction, indication = ripple(bounded = false, radius = 24.dp),
+                interactionSource = interaction, indication = null, // no ripple: the pill's color and press squeeze show the tap
             )
             .semantics { contentDescription = if (badge > 0) "${tab.label}, $badge" else tab.label },
         contentAlignment = Alignment.Center,

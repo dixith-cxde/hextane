@@ -1,8 +1,5 @@
 package dev.hextane.app
 
-import dev.hextane.app.data.Look
-import dev.hextane.app.ui.components.Symbols
-
 import android.app.Application
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -47,8 +44,6 @@ class HextaneApp : Application() {
             override fun onActivityDestroyed(a: android.app.Activity) {}
         })
         settings = SettingsStore(this)
-        // Icon set for the whole process (screens and notifications) follows the Look setting.
-        Symbols.sketch = settings.value.look == Look.Sketch
         store = AppStore(this, appScope)
         installer = Installer(this)
         selfUpdater = SelfUpdater(this)

@@ -1,7 +1,6 @@
 package dev.hextane.app.ui.apps
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,16 +13,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonGroup
-import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -61,12 +59,11 @@ private fun SortOrder.hint() = when (this) {
 }
 
 /**
- * Filter on the left, sort on the right: two halves of one connected M3 Expressive button group.
- * Each half shows its current choice; pressing springs it wider, and it fills in while it isn't
- * the default. Tapping opens a sheet of grouped cards to choose from.
+ * The switcher at the top of home: a small tonal pill naming what is shown ("All apps ▾"). It
+ * opens one sheet to pick what to show, from which source, and the order.
  */
 @Composable
-fun FilterSortBar(
+fun ViewSwitcher(
     filter: StatusFilter,
     source: SourceType?,
     sort: SortOrder,
@@ -74,97 +71,52 @@ fun FilterSortBar(
     onFilter: (StatusFilter, SourceType?) -> Unit,
     onSort: (SortOrder) -> Unit,
 ) {
-    var sheet by remember { mutableStateOf<String?>(null) }
-    val filterLabel = listOfNotNull(filter.label, source?.label).joinToString(" · ")
-    ButtonGroup(
-        overflowIndicator = {},
-        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    var open by remember { mutableStateOf(false) }
+    val label = listOfNotNull(filter.label, source?.label).joinToString(" · ")
+    val h = ButtonDefaults.ExtraSmallContainerHeight
+    val c = MaterialTheme.colorScheme
+    FilledTonalButton(
+        onClick = { open = true },
+        shapes = ButtonDefaults.shapesFor(h),
+        colors = ButtonDefaults.filledTonalButtonColors(containerColor = c.surfaceContainerHigh, contentColor = c.onSurface),
+        contentPadding = PaddingValues(start = 12.dp, end = 8.dp),
+        modifier = Modifier.heightIn(min = h),
     ) {
-        customItem(
-            buttonGroupContent = {
-                val interaction = remember { MutableInteractionSource() }
-                HalfButton(
-                    "Filter", filterLabel, Symbols.FilterList,
-                    on = filter != StatusFilter.All || source != null,
-                    leading = true, interaction = interaction,
-                    modifier = Modifier.weight(1f).animateWidth(interaction),
-                ) { sheet = "filter" }
-            },
-            menuContent = {},
-        )
-        customItem(
-            buttonGroupContent = {
-                val interaction = remember { MutableInteractionSource() }
-                HalfButton(
-                    "Sort", sort.label, Symbols.SwapVert,
-                    on = sort != SortOrder.Name,
-                    leading = false, interaction = interaction,
-                    modifier = Modifier.weight(1f).animateWidth(interaction),
-                ) { sheet = "sort" }
-            },
-            menuContent = {},
-        )
+        Icon(painterResource(filter.icon()), null, Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.width(2.dp))
+        Icon(painterResource(Symbols.KeyboardArrowDown), null, Modifier.size(18.dp), tint = c.onSurfaceVariant)
     }
 
-    when (sheet) {
-        "filter" -> ChoiceSheet(onDismiss = { sheet = null }) {
-            Header("Show", Modifier.padding(top = 0.dp))
+    if (open) ChoiceSheet(title = "View", onDismiss = { open = false }) {
+        Header("Show")
+        CardGroup(
+            StatusFilter.entries, selected = { it == filter }, title = { it.label }, icon = { it.icon() },
+        ) { onFilter(it, source); open = false }
+        if (sources.size > 1) {
+            Header("Source")
             CardGroup(
-                StatusFilter.entries, selected = { it == filter }, title = { it.label }, icon = { it.icon() },
-            ) { onFilter(it, source); sheet = null }
-            if (sources.size > 1) {
-                Header("Source")
-                CardGroup(
-                    listOf<SourceType?>(null) + sources, selected = { it == source },
-                    title = { it?.label ?: "All sources" }, icon = { it?.let(::sourceIcon) ?: Symbols.Category },
-                ) { onFilter(filter, it); sheet = null }
-            }
+                listOf<SourceType?>(null) + sources, selected = { it == source },
+                title = { it?.label ?: "All sources" }, icon = { it?.let(::sourceIcon) ?: Symbols.Category },
+            ) { onFilter(filter, it); open = false }
         }
-        "sort" -> ChoiceSheet(onDismiss = { sheet = null }) {
-            Header("Sort by", Modifier.padding(top = 0.dp))
-            CardGroup(
-                SortOrder.entries, selected = { it == sort }, title = { it.label }, icon = { it.icon() }, hint = { it.hint() },
-            ) { onSort(it); sheet = null }
-        }
+        Header("Sort by")
+        CardGroup(
+            SortOrder.entries, selected = { it == sort }, title = { it.label }, icon = { it.icon() }, hint = { it.hint() },
+        ) { onSort(it); open = false }
     }
 }
 
 @Composable
-private fun HalfButton(
-    label: String,
-    value: String,
-    icon: Int,
-    on: Boolean,
-    leading: Boolean,
-    interaction: MutableInteractionSource,
-    modifier: Modifier,
-    onClick: () -> Unit,
-) {
-    ToggleButton(
-        checked = on,
-        onCheckedChange = { onClick() },
-        interactionSource = interaction,
-        shapes = if (leading) ButtonGroupDefaults.connectedLeadingButtonShapes() else ButtonGroupDefaults.connectedTrailingButtonShapes(),
-        colors = ToggleButtonDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        modifier = modifier.height(64.dp),
-    ) {
-        Icon(painterResource(icon), null, Modifier.size(22.dp))
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1)
-            Text(value, style = MaterialTheme.typography.titleSmallEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
-
-@Composable
-private fun ChoiceSheet(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+private fun ChoiceSheet(title: String, onDismiss: () -> Unit, content: @Composable () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
             Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp).navigationBarsPadding().verticalScroll(rememberScrollState()),
-        ) { content() }
+        ) {
+            dev.hextane.app.ui.components.SheetTitle(title, onDismiss)
+            content()
+        }
     }
 }
 
@@ -182,7 +134,7 @@ private fun <T> CardGroup(
     Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
         options.forEachIndexed { i, o ->
             val on = selected(o)
-            val bg by animateColorAsState(if (on) c.secondaryContainer else c.surfaceContainerHigh, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "cardBg")
+            val bg by animateColorAsState(if (on) c.primaryContainer.copy(alpha = 0.55f) else dev.hextane.app.ui.theme.cardColor(), MaterialTheme.motionScheme.defaultEffectsSpec(), label = "cardBg")
             SegmentedListItem(
                 onClick = { onPick(o) },
                 shapes = ListItemDefaults.segmentedShapes(i, options.size),

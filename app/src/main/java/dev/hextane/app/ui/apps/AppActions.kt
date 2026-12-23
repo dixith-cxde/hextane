@@ -48,8 +48,9 @@ import dev.hextane.app.install.canInstallApks
 import dev.hextane.app.install.installPermissionIntent
 import dev.hextane.app.ui.components.HextaneMark
 import dev.hextane.app.ui.components.Symbols
+import dev.hextane.app.ui.components.ActionButton
+import dev.hextane.app.ui.components.ActionTone
 import dev.hextane.app.ui.components.UpdateButton
-import dev.hextane.app.ui.components.UpdateIconButton
 
 /** Install, open, uninstall and link actions, with the "Install unknown apps" permission handled. */
 class AppActions(private val context: Context, private val askPermission: (then: () -> Unit) -> Unit) {
@@ -149,61 +150,14 @@ fun RowAction(app: TrackedApp, status: AppStatus, state: InstallState?, actions:
             ActionKind.Button -> {
                 val failed = state is InstallState.Failed
                 val update = status == AppStatus.Update
-                if (update && !failed) {
-                    UpdateIconButton({ actions.install(app) })
-                    return@AnimatedContent
+                when {
+                    failed -> ActionButton("Retry", ActionTone.Retry, { actions.install(app) })
+                    update -> ActionButton("Update", ActionTone.Update, { actions.install(app) })
+                    else -> ActionButton("Install", ActionTone.Install, { actions.install(app) })
                 }
-                RowButton(
-                    label = when {
-                        failed -> "Retry"
-                        update -> "Update"
-                        else -> "Install"
-                    },
-                    icon = when {
-                        failed -> Symbols.Refresh
-                        update -> Symbols.Update
-                        else -> Symbols.InstallMobile
-                    },
-                    filled = update && !failed,
-                    error = failed,
-                ) { actions.install(app) }
             }
             ActionKind.None -> Unit
         }
     }
 }
 
-/** Compact expressive button (extra-small size): leading icon + label, press morphs the corners. */
-@Composable
-private fun RowButton(label: String, icon: Int, filled: Boolean, error: Boolean, onClick: () -> Unit) {
-    val h = ButtonDefaults.ExtraSmallContainerHeight
-    val content: @Composable RowScope.() -> Unit = {
-        Icon(painterResource(icon), null, Modifier.size(ButtonDefaults.iconSizeFor(h)))
-        Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(h)))
-        Text(label, style = ButtonDefaults.textStyleFor(h), maxLines = 1)
-    }
-    val padding = ButtonDefaults.contentPaddingFor(h, hasStartIcon = true)
-    val c = MaterialTheme.colorScheme
-    if (filled) {
-        Button(
-            onClick = onClick,
-            shapes = ButtonDefaults.shapesFor(h),
-            contentPadding = padding,
-            modifier = Modifier.heightIn(min = h),
-            content = content,
-        )
-    } else {
-        FilledTonalButton(
-            onClick = onClick,
-            shapes = ButtonDefaults.shapesFor(h),
-            colors = if (error) {
-                ButtonDefaults.filledTonalButtonColors(containerColor = c.errorContainer, contentColor = c.onErrorContainer)
-            } else {
-                ButtonDefaults.filledTonalButtonColors()
-            },
-            contentPadding = padding,
-            modifier = Modifier.heightIn(min = h),
-            content = content,
-        )
-    }
-}

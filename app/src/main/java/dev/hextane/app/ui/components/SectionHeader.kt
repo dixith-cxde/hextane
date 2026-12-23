@@ -11,9 +11,9 @@ import androidx.compose.ui.unit.dp
 fun SectionHeader(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleSmallEmphasized,
-        color = MaterialTheme.colorScheme.primary,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         // Same inset as Header: callers already sit in 16dp page padding.
-        modifier = modifier.padding(start = 4.dp, end = 4.dp, top = 24.dp, bottom = 8.dp),
+        modifier = modifier.padding(start = 4.dp, end = 4.dp, top = 22.dp, bottom = 8.dp),
     )
 }

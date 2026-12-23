@@ -11,7 +11,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import dev.hextane.app.ui.AppRoot
-import dev.hextane.app.ui.components.Symbols
 import dev.hextane.app.data.ThemeMode
 import dev.hextane.app.ui.theme.HextaneTheme
 
@@ -45,11 +44,7 @@ class MainActivity : ComponentActivity() {
                     getSystemService(android.app.UiModeManager::class.java)?.setApplicationNightMode(mode)
                 }
             }
-            // Look swaps the icon set; Symbols.sketch is snapshot state, so screens just recompose.
-            androidx.compose.runtime.LaunchedEffect(settings.look) {
-                Symbols.sketch = settings.look == dev.hextane.app.data.Look.Sketch
-            }
-            // Splash once per launch (not on rotation or a Look switch, which rebuild the activity).
+            // Splash once per launch (not on rotation, which rebuilds the activity).
             var splash by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(savedInstanceState == null) }
             HextaneTheme(settings) {
                 androidx.compose.foundation.layout.Box {

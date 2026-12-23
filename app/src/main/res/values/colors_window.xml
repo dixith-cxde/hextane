@@ -1,5 +1,5 @@
 <resources>
-    <!-- Window color before Compose draws (paper / charcoal), so the splash animation starts
-         on the same color as its own background. -->
-    <color name="window_bg">#F5F1E8</color>
+    <!-- Window color before Compose draws (the page color), so the splash starts on the same
+         color as its own background. -->
+    <color name="window_bg">#F4F4F6</color>
 </resources>

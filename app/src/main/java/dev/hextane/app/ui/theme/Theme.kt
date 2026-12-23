@@ -95,10 +95,10 @@ fun seedScheme(seed: Int, dark: Boolean, style: PaletteStyle): ColorScheme {
     )
 }
 
-/** Paper is hand-tuned; every other palette comes from its seed. */
+/** Neutral is hand-tuned; every other palette comes from its seed. */
 fun schemeFor(palette: Palette, dark: Boolean, style: PaletteStyle): ColorScheme {
     val seeded = seedScheme(palette.seed, dark, style)
-    return if (palette == Palette.Paper) paperScheme(dark, seeded) else seeded
+    return if (palette == Palette.Neutral) neutralScheme(dark, seeded) else seeded
 }
 
 /** Pure black for OLED screens: the page goes black, containers stay a step above it. */
@@ -134,7 +134,7 @@ fun HextaneTheme(settings: AppSettings, content: @Composable () -> Unit) {
     MaterialExpressiveTheme(
         colorScheme = scheme,
         motionScheme = MotionScheme.expressive(),
-        typography = remember(settings.look) { lookTypography(settings.look) },
+        typography = remember { appTypography() },
         content = content,
     )
 }

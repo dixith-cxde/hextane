@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,8 +37,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialShapes
-import dev.hextane.app.ui.theme.SketchShape
-import dev.hextane.app.ui.theme.sketchBorder
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
@@ -53,6 +52,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
@@ -86,27 +87,30 @@ fun HexSwitch(checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> 
     )
 }
 
-/** Section title above a group of rows. */
+/** Section label above a group of rows: small and muted, so the rows carry the page. */
 @Composable
 fun Header(text: String, modifier: Modifier = Modifier) = Text(
     text,
-    style = MaterialTheme.typography.titleSmallEmphasized,
-    color = MaterialTheme.colorScheme.primary,
-    modifier = modifier.padding(start = 4.dp, top = 24.dp, bottom = 8.dp),
+    style = MaterialTheme.typography.labelLarge,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    modifier = modifier.padding(start = 4.dp, top = 22.dp, bottom = 8.dp),
 )
 
 @Composable
 fun Gap() = Spacer(Modifier.height(ListItemDefaults.SegmentedGap))
 
-/** Icons in colored circles (Android 16 settings style). */
+/**
+ * A row's icon on a small soft tile: neutral by default, the accent when [tertiary] (something
+ * that wants attention or is on).
+ */
 @Composable
 fun RoundIcon(@DrawableRes icon: Int, tertiary: Boolean = false) {
     val c = MaterialTheme.colorScheme
     Box(
-        Modifier.size(40.dp).background(if (tertiary) c.tertiaryContainer else c.secondaryContainer, MaterialShapes.Cookie9Sided.toShape()),
+        Modifier.size(36.dp).background(if (tertiary) c.primaryContainer else c.surfaceContainerHighest, androidx.compose.foundation.shape.RoundedCornerShape(10.dp)),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(icon), null, tint = if (tertiary) c.onTertiaryContainer else c.onSecondaryContainer, modifier = Modifier.size(20.dp))
+        Icon(painterResource(icon), null, tint = if (tertiary) c.onPrimaryContainer else c.onSurfaceVariant, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -228,8 +232,8 @@ fun EmptyState(
     title: String,
     body: String?,
     modifier: Modifier = Modifier,
-    size: Dp = 180.dp,
-    color: Color = MaterialTheme.colorScheme.secondaryContainer,
+    size: Dp = 140.dp,
+    color: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     extra: (@Composable () -> Unit)? = null,
 ) {
     val spin by slowSpin(48_000)
@@ -243,33 +247,21 @@ fun EmptyState(
     ) {
         Box(Modifier.size(size).graphicsLayer { scaleX = pop.value; scaleY = pop.value }, contentAlignment = Alignment.Center) {
             Backdrop(color, Modifier.matchParentSize().graphicsLayer { rotationZ = spin })
-            Icon(painterResource(icon), null, Modifier.size(size * 0.38f), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+            Icon(painterResource(icon), null, Modifier.size(size * 0.36f), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Text(
-            title, style = MaterialTheme.typography.headlineSmallEmphasized, color = MaterialTheme.colorScheme.onSurface,
+            title, style = MaterialTheme.typography.titleLargeEmphasized, color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center, modifier = Modifier.padding(top = 8.dp),
         )
-        if (body != null) Text(body, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        if (body != null) Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         if (extra != null) Box(Modifier.padding(top = 8.dp)) { extra() }
     }
 }
 
-/**
- * The big shape behind an illustration (empty states, onboarding). Classic: Material's
- * Cookie12 shape. Sketch: a hand-drawn blob traced twice in ink, like a pen doodle.
- */
+/** The big shape behind an illustration (empty states, onboarding): Material's Cookie12 shape. */
 @Composable
 fun Backdrop(color: Color, modifier: Modifier = Modifier) {
-    if (Symbols.sketch) {
-        val ink = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f)
-        Box(
-            modifier
-                .background(color, remember { SketchShape(radius = 400.dp, wobble = 4.dp, seed = 11) })
-                .sketchBorder(ink, radius = 400.dp, width = 1.6.dp, wobble = 4.dp, seed = 11),
-        )
-    } else {
-        Box(modifier.background(color, MaterialShapes.Cookie12Sided.toShape()))
-    }
+    Box(modifier.background(color, MaterialShapes.Cookie12Sided.toShape()))
 }
 
 /** A small rounded tag ("Pre-release", "GitHub"). */
@@ -308,16 +300,12 @@ fun Pill(
 @Composable
 fun Header(text: String, count: Int, modifier: Modifier = Modifier) {
     androidx.compose.foundation.layout.Row(
-        modifier.padding(start = 4.dp, top = 24.dp, bottom = 8.dp),
+        modifier.padding(start = 4.dp, top = 22.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(text, style = MaterialTheme.typography.titleSmallEmphasized, color = MaterialTheme.colorScheme.primary)
-        Pill(
-            count.toString(),
-            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-            content = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(count.toString(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.outline)
     }
 }
 
@@ -339,69 +327,86 @@ fun ago(millis: Long, now: Long = System.currentTimeMillis()): String {
 /** Row content helper so callers can drop a trailing slot in. */
 typealias RowSlot = @Composable RowScope.() -> Unit
 
-/**
- * The app's mark. Classic: the filled silhouette in the primary color. Sketch: the colour mark,
- * a terracotta fill with a darker clay rim, which reads the same on paper and on charcoal.
- */
+/** The app's mark, the filled silhouette in the accent color. */
 @Composable
 fun HextaneMark(modifier: Modifier = Modifier, tint: Color = MaterialTheme.colorScheme.primary) {
-    if (Symbols.sketch) {
-        androidx.compose.foundation.Image(painterResource(dev.hextane.app.R.drawable.sk_hextane_color), null, modifier)
-    } else {
-        Icon(painterResource(Symbols.Hextane), null, modifier, tint = tint)
+    Icon(painterResource(Symbols.Hextane), null, modifier, tint = tint)
+}
+
+/** What an [ActionButton] does; each has its own color and glyph so rows read at a glance. */
+enum class ActionTone { Install, Update, Retry, Open, Neutral }
+
+/**
+ * The app's one action button (list rows, Updates page, app detail): a bold pill with a rounded
+ * glyph. Update is the loud one (solid accent), Install a tinted accent, Retry red. While pressed
+ * the corners squeeze in (M3 Expressive button shapes) and the whole pill dips, then springs back.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun ActionButton(
+    text: String,
+    tone: ActionTone,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    height: androidx.compose.ui.unit.Dp = 36.dp,
+    enabled: Boolean = true,
+    icon: Int? = toneIcon(tone),
+) {
+    val c = MaterialTheme.colorScheme
+    val (bg, fg) = when (tone) {
+        ActionTone.Update -> c.primary to c.onPrimary
+        // A see-through accent tint with accent text: bright in dark mode, airy in light.
+        ActionTone.Install -> c.primary.copy(alpha = 0.18f).compositeOver(c.surface) to (if (c.surface.luminance() > 0.5f) c.primary else androidx.compose.ui.graphics.lerp(c.primary, Color.White, 0.25f))
+        ActionTone.Retry -> c.errorContainer to c.onErrorContainer
+        ActionTone.Open, ActionTone.Neutral -> c.secondaryContainer to c.onSecondaryContainer
+    }
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val dip by androidx.compose.animation.core.animateFloatAsState(
+        if (pressed) 0.94f else 1f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "actionDip",
+    )
+    val iconSize = if (height >= 48.dp) 22.dp else 18.dp
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        shapes = ButtonDefaults.shapesFor(height),
+        colors = ButtonDefaults.buttonColors(containerColor = bg, contentColor = fg),
+        contentPadding = PaddingValues(start = if (icon != null) (if (height >= 48.dp) 20.dp else 12.dp) else 16.dp, end = if (height >= 48.dp) 24.dp else 16.dp),
+        interactionSource = interaction,
+        modifier = modifier.heightIn(min = height).graphicsLayer { scaleX = dip; scaleY = dip },
+    ) {
+        if (icon != null) {
+            Icon(painterResource(icon), null, Modifier.size(iconSize))
+            Spacer(Modifier.width(if (height >= 48.dp) 10.dp else 6.dp))
+        }
+        Text(
+            text,
+            style = (if (height >= 48.dp) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelLarge)
+                .copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
-/**
- * The button that starts an update, wherever one can start (list row, updates card, Updates tab,
- * app detail). Shaped like the + button: a rounded square that eases into a pill while pressed,
- * with the update disc (down arrow cut out of a filled circle) leading.
- */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** Each tone's glyph: arrow down for Install, arrow up for Update, a round arrow for Retry. */
+fun toneIcon(tone: ActionTone): Int? = when (tone) {
+    ActionTone.Install -> Symbols.Download
+    ActionTone.Update -> Symbols.Upgrade
+    ActionTone.Retry -> Symbols.Replay
+    ActionTone.Open -> Symbols.OpenInNew
+    ActionTone.Neutral -> null
+}
+
+/** Starts an update: an [ActionButton] in the Update tone. */
 @Composable
 fun UpdateButton(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    height: androidx.compose.ui.unit.Dp = 40.dp,
+    height: androidx.compose.ui.unit.Dp = 36.dp,
     enabled: Boolean = true,
-) {
-    val corner = height * 0.32f
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        shapes = ButtonShapes(
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(corner),
-            pressedShape = androidx.compose.foundation.shape.RoundedCornerShape(height / 2),
-        ),
-        elevation = ButtonDefaults.buttonElevation(defaultElevation = 1.dp, pressedElevation = 0.dp),
-        contentPadding = ButtonDefaults.contentPaddingFor(height, hasStartIcon = true),
-        modifier = modifier.heightIn(min = height),
-    ) {
-        Icon(painterResource(Symbols.UpdateFill), null, Modifier.size(ButtonDefaults.iconSizeFor(height) + 2.dp))
-        Spacer(Modifier.width(ButtonDefaults.iconSpacingFor(height)))
-        Text(text, style = ButtonDefaults.textStyleFor(height), maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-/**
- * Compact form of [UpdateButton] for list rows: a small rounded square with the update disc, the
- * same shape language as the + button, so the version line beside it keeps its room.
- */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun UpdateIconButton(onClick: () -> Unit, modifier: Modifier = Modifier, size: androidx.compose.ui.unit.Dp = 44.dp) {
-    androidx.compose.material3.FilledIconButton(
-        onClick = onClick,
-        shapes = androidx.compose.material3.IconButtonShapes(
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(size * 0.32f),
-            pressedShape = androidx.compose.foundation.shape.RoundedCornerShape(size / 2),
-        ),
-        modifier = modifier.size(size),
-    ) {
-        Icon(painterResource(Symbols.UpdateFill), "Update", Modifier.size(22.dp))
-    }
-}
+    icon: Boolean = true,
+) = ActionButton(text, ActionTone.Update, onClick, modifier, height, enabled, if (icon) Symbols.Upgrade else null)
 
 /**
  * Reports one baseline (the first) as both first and last. Expressive list items size themselves

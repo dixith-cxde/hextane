@@ -64,7 +64,7 @@ import dev.hextane.app.update.release
 import kotlinx.coroutines.launch
 
 @Composable
-fun UpdatesScreen(bottomPadding: Dp, onOpen: (TrackedApp) -> Unit, onShowSelfUpdate: () -> Unit, modifier: Modifier = Modifier) {
+fun UpdatesScreen(bottomPadding: Dp, onBack: (() -> Unit)? = null, onOpen: (TrackedApp) -> Unit, onShowSelfUpdate: () -> Unit, modifier: Modifier = Modifier) {
     val hextane = LocalContext.current.hextane
     val apps by hextane.store.apps.collectAsStateWithLifecycle()
     val installed by hextane.store.installed.collectAsStateWithLifecycle()
@@ -91,12 +91,9 @@ fun UpdatesScreen(bottomPadding: Dp, onOpen: (TrackedApp) -> Unit, onShowSelfUpd
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = pageColor(),
         topBar = {
-            LargeFlexibleTopAppBar(
-                title = { Text("Updates") },
-                subtitle = { Text(if (refreshing) "Checking ${checking.size} app${if (checking.size == 1) "" else "s"}…" else "Last checked ${ago(checkedAt)} · pull down to check") },
-                scrollBehavior = scrollBehavior,
-                colors = pageTopBarColors(),
-            )
+            dev.hextane.app.ui.components.PageBar("Updates", onBack, scrollBehavior = scrollBehavior) {
+                dev.hextane.app.ui.components.CircleButton(Symbols.Refresh, "Check now", { checkAll() }, size = 36.dp, enabled = !refreshing)
+            }
         },
     ) { inner ->
         val pullState = rememberPullToRefreshState()
@@ -116,11 +113,7 @@ fun UpdatesScreen(bottomPadding: Dp, onOpen: (TrackedApp) -> Unit, onShowSelfUpd
                     SegmentedListItem(
                         onClick = onShowSelfUpdate,
                         shapes = ListItemDefaults.segmentedShapes(0, 1),
-                        colors = ListItemDefaults.segmentedColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            supportingContentColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
-                        ),
+                        colors = groupedItemColors(),
                         leadingContent = { RoundIcon(Symbols.RocketLaunch, tertiary = true) },
                         supportingContent = { Text("You have ${hextane.selfUpdater.currentVersion} · tap to update") },
                         modifier = Modifier.padding(bottom = 8.dp),
@@ -133,7 +126,7 @@ fun UpdatesScreen(bottomPadding: Dp, onOpen: (TrackedApp) -> Unit, onShowSelfUpd
                             text = if (updates.size == 1) "Update ${updates[0].name}" else "Update all ${updates.size}",
                             onClick = { actions.installAll(updates.filterNot { busy(it.id) }) },
                             enabled = busyCount < updates.size,
-                            height = ButtonDefaults.MediumContainerHeight,
+                            height = 52.dp,
                             modifier = Modifier.padding(bottom = 4.dp).fillMaxWidth(),
                         )
                     }
@@ -163,17 +156,10 @@ fun UpdatesScreen(bottomPadding: Dp, onOpen: (TrackedApp) -> Unit, onShowSelfUpd
                                         else -> "$ok of ${apps.size} apps ${if (ok == 1) "is" else "are"} on the latest release."
                                     },
                                 ) {
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        FilledTonalButton(onClick = ::checkAll, enabled = !refreshing, shapes = ButtonDefaults.shapes()) {
-                                            Icon(painterResource(Symbols.Refresh), null, Modifier.size(ButtonDefaults.IconSize))
-                                            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                                            Text("Check now")
-                                        }
-                                        Text(
-                                            "Checked ${ago(checkedAt)} · background checks in Settings",
-                                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline,
-                                        )
-                                    }
+                                    dev.hextane.app.ui.components.ActionButton(
+                                        "Check now", dev.hextane.app.ui.components.ActionTone.Install, ::checkAll,
+                                        height = 44.dp, enabled = !refreshing, icon = Symbols.Refresh,
+                                    )
                                 }
                             }
                         }

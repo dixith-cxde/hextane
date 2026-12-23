@@ -59,12 +59,9 @@ fun LinkAppSheet(current: String?, onDismiss: () -> Unit, onPick: (String?) -> U
                 "Pick the installed app this entry belongs to. Hextane then shows its version and offers updates.",
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            OutlinedTextField(
-                state = query, modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Search installed apps") },
-                leadingIcon = { Icon(painterResource(Symbols.Search), null) },
-                lineLimits = TextFieldLineLimits.SingleLine,
-                shape = MaterialTheme.shapes.extraLarge,
+            dev.hextane.app.ui.components.RoundField(
+                state = query, placeholder = "Search installed apps",
+                leadingIcon = Symbols.Search, modifier = Modifier.fillMaxWidth(),
             )
             val list = apps
             if (list == null) {

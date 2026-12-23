@@ -76,7 +76,8 @@ import dev.hextane.app.ui.components.Pill
 import dev.hextane.app.ui.components.HextaneMark
 import dev.hextane.app.ui.components.Symbols
 import dev.hextane.app.ui.components.singleLineBaseline
-import dev.hextane.app.ui.components.UpdateButton
+import dev.hextane.app.ui.components.CircleButton
+import androidx.compose.ui.focus.focusRequester
 import dev.hextane.app.ui.components.Tag
 import dev.hextane.app.ui.components.groupedItemColors
 import dev.hextane.app.ui.components.pageColor
@@ -92,6 +93,8 @@ enum class AddShortcut { Url, Search, Stars, List, File }
 @Composable
 fun AppsScreen(
     bottomPadding: Dp,
+    searching: Boolean,
+    onSearching: (Boolean) -> Unit,
     onOpen: (TrackedApp) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -107,8 +110,8 @@ fun AppsScreen(
     var sort by rememberSaveable { mutableStateOf(SortOrder.Name) }
     var filter by rememberSaveable { mutableStateOf(StatusFilter.All) }
     var source by rememberSaveable { mutableStateOf<SourceType?>(null) }
-    var searching by rememberSaveable { mutableStateOf(false) }
     val query = rememberTextFieldState()
+    androidx.compose.runtime.LaunchedEffect(searching) { if (!searching) query.clearText() }
     val q = query.text.toString().trim()
 
     fun statusOf(a: TrackedApp) = a.status(installed[a.packageName])
@@ -144,32 +147,26 @@ fun AppsScreen(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = pageColor(),
         topBar = {
-            // The home page: a compact bar at the top with the app's mark and name, and the summary
-            // line right under it (no large collapsing title).
+            // Home's bar: the mark, the view switcher beside it, search on the right.
             TopAppBar(
                 navigationIcon = {
-                    HextaneMark(Modifier.padding(start = 16.dp, end = 4.dp).size(26.dp))
+                    HextaneMark(Modifier.padding(start = 16.dp, end = 10.dp).size(24.dp))
                 },
                 title = {
-                    Column {
-                        Text("Hextane", style = MaterialTheme.typography.titleMediumEmphasized)
-                        Text(
-                            when {
-                                apps.isEmpty() -> "Your apps, straight from the source"
-                                updateCount > 0 -> "${apps.size} tracked · $updateCount update${if (updateCount == 1) "" else "s"}"
-                                else -> "${apps.size} tracked · all up to date"
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    if (apps.isNotEmpty()) ViewSwitcher(
+                        filter = filter, source = source, sort = sort,
+                        sources = apps.map { it.source }.distinct(),
+                        onFilter = { f, src -> filter = f; source = src },
+                        onSort = { sort = it },
+                    ) else Text("Hextane", style = MaterialTheme.typography.titleMediumEmphasized)
                 },
                 actions = {
-                    if (apps.isNotEmpty()) {
-                        IconButton(onClick = { searching = !searching; if (!searching) query.clearText() }, shapes = IconButtonDefaults.shapes()) {
-                            Icon(painterResource(if (searching) Symbols.Close else Symbols.Search), if (searching) "Close search" else "Search")
-                        }
-                    }
+                    if (apps.isNotEmpty()) CircleButton(
+                        if (searching) Symbols.Close else Symbols.Search,
+                        if (searching) "Close search" else "Search your apps",
+                        { onSearching(!searching) },
+                        Modifier.padding(end = 12.dp),
+                    )
                 },
                 scrollBehavior = scrollBehavior,
                 colors = pageTopBarColors(),
@@ -196,25 +193,22 @@ fun AppsScreen(
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
             ) {
                 if (searching) item(key = "search") {
-                    OutlinedTextField(
-                        state = query,
+                    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+                    androidx.compose.runtime.LaunchedEffect(Unit) { focus.requestFocus() }
+                    dev.hextane.app.ui.components.RoundField(
+                        state = query, placeholder = "Search your apps",
+                        leadingIcon = Symbols.Search,
                         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                        placeholder = { Text("Search your apps") },
-                        leadingIcon = { Icon(painterResource(Symbols.Search), null) },
-                        lineLimits = TextFieldLineLimits.SingleLine,
-                        shape = MaterialTheme.shapes.extraLarge,
+                        fieldModifier = Modifier.focusRequester(focus),
                     )
                 }
                 if (updates.isNotEmpty() && filter == StatusFilter.All && !searching) item(key = "updates-card") {
-                    UpdatesCard(updates, installable, onUpdateAll = { actions.installAll(installable) }, modifier = Modifier.animateItem())
+                    UpdatesStrip(updates, installable, onShow = { filter = StatusFilter.Updates }, onUpdateAll = { actions.installAll(installable) }, modifier = Modifier.animateItem())
                 }
-                item(key = "filters") {
-                    FilterSortBar(
-                        filter = filter, source = source, sort = sort,
-                        sources = apps.map { it.source }.distinct(),
-                        onFilter = { f, src -> filter = f; source = src },
-                        onSort = { sort = it },
-                    )
+                if (filter != StatusFilter.All || source != null) item(key = "active-filter") {
+                    ActiveFilter(listOfNotNull(filter.takeIf { it != StatusFilter.All }?.label, source?.label).joinToString(" · "), visible.size, Modifier.animateItem()) {
+                        filter = StatusFilter.All; source = null
+                    }
                 }
                 if (visible.isEmpty()) {
                     item(key = "none") {
@@ -247,7 +241,7 @@ private fun LazyListScope.section(
     if (apps.isEmpty()) return
     if (title != null) item(key = "h-$title", contentType = "header") { Header(title, apps.size, Modifier.animateItem()) }
     itemsIndexed(apps, key = { _, a -> a.id }, contentType = { _, _ -> "app" }) { i, app ->
-        AppRow(app, installed[app.packageName], states[app.id], actions, i, apps.size, Modifier.animateItem()) { onOpen(app) }
+        AppRow(app, installed[app.packageName], states[app.id], actions, i, apps.size, Modifier.animateItem(), flat = true) { onOpen(app) }
     }
 }
 
@@ -260,6 +254,7 @@ fun AppRow(
     index: Int,
     count: Int,
     modifier: Modifier = Modifier,
+    flat: Boolean = false,
     onClick: () -> Unit,
 ) {
     val status = app.status(installed)
@@ -269,18 +264,18 @@ fun AppRow(
     SegmentedListItem(
         onClick = onClick,
         shapes = ListItemDefaults.segmentedShapes(index = index, count = count),
-        colors = groupedItemColors(),
+        colors = if (flat) ListItemDefaults.segmentedColors(containerColor = androidx.compose.ui.graphics.Color.Transparent) else groupedItemColors(),
         interactionSource = interaction,
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        leadingContent = { AppIcon(app, installed = installed != null, pressed = pressed) },
+        leadingContent = { AppIcon(app, installed = installed != null, pressed = pressed, size = if (flat) 40.dp else 44.dp) },
         supportingContent = { VersionLine(app, installed, state, status) },
         trailingContent = { RowAction(app, status, state, actions) },
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 app.name,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleSmall,
                 color = c.onSurface,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
@@ -297,7 +292,7 @@ fun AppRow(
 @Composable
 private fun VersionLine(app: TrackedApp, installed: InstalledInfo?, state: InstallState?, status: AppStatus) {
     val c = MaterialTheme.colorScheme
-    val style = MaterialTheme.typography.bodyMedium
+    val style = MaterialTheme.typography.bodySmall
     @Composable
     fun line(text: String, color: androidx.compose.ui.graphics.Color = c.onSurfaceVariant) =
         Text(text, style = style, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -334,45 +329,56 @@ private fun VersionLine(app: TrackedApp, installed: InstalledInfo?, state: Insta
 }
 
 /**
- * Top of the list when updates are waiting: a tinted card with an expressive shape, how many
- * there are and which, and one button to update everything that can be installed directly.
+ * Top of the list when updates are waiting: a tinted accent card with the count and names (tap it
+ * to show only those), and a solid Update all button.
  */
 @Composable
-private fun UpdatesCard(updates: List<TrackedApp>, installable: List<TrackedApp>, onUpdateAll: () -> Unit, modifier: Modifier = Modifier) {
+private fun UpdatesStrip(updates: List<TrackedApp>, installable: List<TrackedApp>, onShow: () -> Unit, onUpdateAll: () -> Unit, modifier: Modifier = Modifier) {
     val c = MaterialTheme.colorScheme
-    Surface(
+    androidx.compose.material3.Surface(
+        onClick = onShow,
+        shape = MaterialTheme.shapes.extraLarge,
         color = c.primaryContainer,
         contentColor = c.onPrimaryContainer,
-        shape = MaterialTheme.shapes.extraLarge,
-        modifier = modifier.fillMaxWidth().padding(bottom = 8.dp),
+        modifier = modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp),
     ) {
-        Row(
-            Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            Box(
-                Modifier.size(48.dp).background(c.primary, MaterialShapes.Cookie9Sided.toShape()),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(painterResource(Symbols.UpdateFill), null, tint = c.onPrimary, modifier = Modifier.size(24.dp))
+        Row(Modifier.padding(start = 14.dp, end = 12.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(40.dp).background(c.primary, androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+                Icon(painterResource(Symbols.Upgrade), null, Modifier.size(22.dp), tint = c.onPrimary)
             }
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(
-                    "${updates.size} update${if (updates.size == 1) "" else "s"} available",
-                    style = MaterialTheme.typography.titleMediumEmphasized,
-                    color = c.onPrimaryContainer,
+                    "${updates.size} update${if (updates.size == 1) "" else "s"} ready",
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), maxLines = 1,
                 )
                 Text(
                     updates.joinToString(", ") { it.name },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = c.onPrimaryContainer.copy(alpha = 0.8f),
+                    style = MaterialTheme.typography.bodySmall, color = c.onPrimaryContainer.copy(alpha = 0.75f),
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (installable.isNotEmpty()) {
-                UpdateButton(if (installable.size == updates.size) "Update all" else "Update ${installable.size}", onUpdateAll)
-            }
+            if (installable.isNotEmpty()) dev.hextane.app.ui.components.ActionButton(
+                if (installable.size == updates.size) "Update all" else "Update ${installable.size}",
+                dev.hextane.app.ui.components.ActionTone.Update, onUpdateAll, icon = null,
+            )
+        }
+    }
+}
+
+/** A chip naming the filter in use and how many it shows, with a × to clear it. */
+@Composable
+private fun ActiveFilter(label: String, count: Int, modifier: Modifier = Modifier, onClear: () -> Unit) {
+    val h = ButtonDefaults.ExtraSmallContainerHeight
+    Row(modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp)) {
+        Button(
+            onClick = onClear,
+            shapes = ButtonDefaults.shapesFor(h),
+            contentPadding = PaddingValues(start = 12.dp, end = 8.dp),
+            modifier = Modifier.heightIn(min = h),
+        ) {
+            Text("$label  $count", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            androidx.compose.foundation.layout.Spacer(Modifier.size(6.dp))
+            Icon(painterResource(Symbols.Close), "Clear filter", Modifier.size(14.dp))
         }
     }
 }

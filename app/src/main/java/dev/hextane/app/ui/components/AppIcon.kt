@@ -30,7 +30,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.hextane.app.data.IconRepo
 import dev.hextane.app.data.TrackedApp
 import dev.hextane.app.hextane
-import dev.hextane.app.ui.theme.SketchShape
 import kotlin.math.absoluteValue
 
 /** Varied, friendly shapes for letter icons (never a plain circle). */
@@ -82,20 +81,10 @@ fun AppIcon(app: TrackedApp, installed: Boolean, modifier: Modifier = Modifier, 
 @Composable
 fun LetterIcon(id: String, name: String, modifier: Modifier = Modifier, size: Dp = 48.dp) {
     val seed = id.hashCode().absoluteValue
-    val sketch = Symbols.sketch
-    // Sketch look: a hand-drawn rounded square, like the other drawn icons; Classic: an expressive shape.
-    val shape = if (sketch) remember(seed, size) { SketchShape(radius = size * 0.32f, wobble = 1.4.dp, seed = seed and 0x7fff) }
-        else letterShapes[seed % letterShapes.size].toShape()
+    val shape = letterShapes[seed % letterShapes.size].toShape()
     val c = MaterialTheme.colorScheme
-    // Strong accent roles rather than pale containers, so the icons read as colorful. Sketch keeps
-    // to the warm paper set (terracotta, sage, clay, sand), no greys.
-    val pairs: List<Pair<Color, Color>> = if (sketch) listOf(
-        c.primary to c.onPrimary,
-        c.tertiary to c.onTertiary,
-        c.primaryContainer to c.onPrimaryContainer,
-        c.tertiaryContainer to c.onTertiaryContainer,
-        c.secondaryContainer to c.onSecondaryContainer,
-    ) else listOf(
+    // Strong accent roles rather than pale containers, so the icons read as colorful.
+    val pairs: List<Pair<Color, Color>> = listOf(
         c.primary to c.onPrimary,
         c.tertiary to c.onTertiary,
         c.primaryFixedDim to c.onPrimaryFixed,

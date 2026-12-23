@@ -1,6 +1,7 @@
 package dev.hextane.app.ui.add
 
 import dev.hextane.app.ui.components.Symbols
+import dev.hextane.app.ui.components.RoundField
 import androidx.compose.ui.res.painterResource
 import dev.hextane.app.ui.components.pageColor
 import dev.hextane.app.ui.components.groupedItemColors
@@ -36,6 +37,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
@@ -159,16 +161,7 @@ fun AddAppScreen(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = pageColor(),
         topBar = {
-            MediumFlexibleTopAppBar(
-                title = { Text("Add app") },
-                navigationIcon = {
-                    IconButton(onClick = onClose, shapes = IconButtonDefaults.shapes()) {
-                        Icon(painterResource(Symbols.Close), contentDescription = "Close")
-                    }
-                },
-                scrollBehavior = scrollBehavior,
-                colors = pageTopBarColors(),
-            )
+            dev.hextane.app.ui.components.PageBar("Add app", onClose, close = true, scrollBehavior = scrollBehavior)
         },
         bottomBar = {
             if (detected != null) {
@@ -196,44 +189,36 @@ fun AddAppScreen(
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
             item(key = "url") {
-                OutlinedTextField(
+                RoundField(
                     state = urlState,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .focusRequester(focus)
-                        .padding(top = 8.dp, bottom = 8.dp),
-                    label = { Text("App source URL") },
-                    placeholder = { Text("https://github.com/owner/repo") },
-                    leadingIcon = { Icon(painterResource(Symbols.Link), contentDescription = null) },
-                    trailingIcon = {
+                    placeholder = "Enter the repo URL",
+                    label = "App URL",
+                    leadingIcon = Symbols.Link,
+                    error = when {
+                        alreadyAdded -> "This app is already in your list"
+                        url.isNotBlank() && detected == null -> "Not a link we recognise yet"
+                        else -> null
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp),
+                    fieldModifier = Modifier.focusRequester(focus),
+                    trailing = {
                         if (url.isEmpty()) {
-                            IconButton(onClick = {
+                            FilledTonalIconButton(onClick = {
                                 scope.launch {
                                     val clip = clipboard.getClipEntry()?.clipData
                                     val text = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text
                                     if (!text.isNullOrBlank()) urlState.setTextAndPlaceCursorAtEnd(text.toString().trim())
                                 }
-                            }) {
-                                Icon(painterResource(Symbols.ContentPaste), contentDescription = "Paste")
+                            }, shapes = IconButtonDefaults.shapes()) {
+                                Icon(painterResource(Symbols.ContentPaste), contentDescription = "Paste", Modifier.size(20.dp))
                             }
                         } else {
-                            IconButton(onClick = { urlState.clearText() }) {
-                                Icon(painterResource(Symbols.Close), contentDescription = "Clear")
+                            IconButton(onClick = { urlState.clearText() }, shapes = IconButtonDefaults.shapes()) {
+                                Icon(painterResource(Symbols.Close), contentDescription = "Clear", Modifier.size(20.dp))
                             }
                         }
                     },
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                    isError = alreadyAdded,
-                    supportingText = {
-                        Text(
-                            when {
-                                alreadyAdded -> "This app is already in your list"
-                                url.isNotBlank() && detected == null -> "Not a link we recognise yet"
-                                else -> "Public GitHub, GitLab, Codeberg, Forgejo, Bitbucket, F-Droid or IzzyOnDroid link, or any page with APK links"
-                            },
-                        )
-                    },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
                 )
             }
 
@@ -249,14 +234,11 @@ fun AddAppScreen(
                 }
                 item(key = "lookup") { LookupCard(lookup) }
                 item(key = "name") {
-                    OutlinedTextField(
+                    RoundField(
                         state = nameState,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 12.dp),
-                        label = { Text("App name") },
-                        placeholder = { Text(detected.suggestedName) },
-                        lineLimits = TextFieldLineLimits.SingleLine,
+                        placeholder = detected.suggestedName,
+                        label = "App name",
+                        modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
                     )
                 }
 

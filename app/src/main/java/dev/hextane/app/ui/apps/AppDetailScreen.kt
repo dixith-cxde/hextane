@@ -70,6 +70,8 @@ import dev.hextane.app.ui.components.MarkdownText
 import dev.hextane.app.ui.components.RoundIcon
 import dev.hextane.app.ui.components.HextaneMark
 import dev.hextane.app.ui.components.Symbols
+import dev.hextane.app.ui.components.ActionButton
+import dev.hextane.app.ui.components.ActionTone
 import dev.hextane.app.ui.components.UpdateButton
 import dev.hextane.app.ui.components.Tag
 import dev.hextane.app.ui.components.ago
@@ -109,18 +111,17 @@ fun AppDetailScreen(appId: String, onClose: () -> Unit) {
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = pageColor(),
         topBar = {
-            MediumFlexibleTopAppBar(
-                title = { Text(app.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                subtitle = { Text("${app.source.label} · ${app.repo}", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = {
-                    IconButton(onClick = onClose, shapes = IconButtonDefaults.shapes()) { Icon(painterResource(Symbols.ArrowBack), "Back") }
-                },
+            dev.hextane.app.ui.components.PageBar(
+                title = app.name,
+                onBack = onClose,
+                scrollBehavior = scrollBehavior,
                 actions = {
-                    IconButton(onClick = ::recheck, enabled = !isChecking, shapes = IconButtonDefaults.shapes()) {
-                        if (isChecking) LoadingIndicator(Modifier.size(24.dp)) else Icon(painterResource(Symbols.Refresh), "Check now")
+                    dev.hextane.app.ui.components.ButtonPill {
+                    IconButton(onClick = ::recheck, enabled = !isChecking, shapes = IconButtonDefaults.shapes(), modifier = Modifier.size(36.dp)) {
+                        if (isChecking) LoadingIndicator(Modifier.size(20.dp)) else Icon(painterResource(Symbols.Refresh), "Check now", Modifier.size(20.dp))
                     }
                     Box {
-                        IconButton(onClick = { menu = true }, shapes = IconButtonDefaults.shapes()) { Icon(painterResource(Symbols.MoreVert), "More") }
+                        IconButton(onClick = { menu = true }, shapes = IconButtonDefaults.shapes(), modifier = Modifier.size(36.dp)) { Icon(painterResource(Symbols.MoreVert), "More", Modifier.size(20.dp)) }
                         DropdownMenuPopup(expanded = menu, onDismissRequest = { menu = false }) {
                             DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 2)) {
                                 DropdownMenuItem(
@@ -144,9 +145,8 @@ fun AppDetailScreen(appId: String, onClose: () -> Unit) {
                             }
                         }
                     }
+                    }
                 },
-                scrollBehavior = scrollBehavior,
-                colors = pageTopBarColors(),
             )
         },
     ) { inner ->
@@ -159,6 +159,12 @@ fun AppDetailScreen(appId: String, onClose: () -> Unit) {
                     AppIcon(app, installed = installed != null, size = 88.dp)
                     Spacer(Modifier.width(16.dp))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            app.repo.uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
                         Text(
                             when (status) {
                                 AppStatus.Update -> "Update available"
@@ -205,27 +211,28 @@ fun AppDetailScreen(appId: String, onClose: () -> Unit) {
                                     val big = ButtonDefaults.MediumContainerHeight
                                     val canInstall = app.latestAsset != null
                                     when {
-                                        status == AppStatus.Update && canInstall -> UpdateButton(
-                                            "Update to ${app.latest?.version}", { actions.install(app) },
+                                        status == AppStatus.Update && canInstall -> ActionButton(
+                                            "Update to ${app.latest?.version}", ActionTone.Update, { actions.install(app) },
                                             Modifier.weight(1f), height = big,
                                         )
-                                        status == AppStatus.NotInstalled && canInstall -> Button(
-                                            onClick = { actions.install(app) }, shapes = ButtonDefaults.shapesFor(big),
-                                            modifier = Modifier.weight(1f).height(big),
-                                        ) { BtnLabel(Symbols.InstallMobile, "Install ${app.latest?.version}") }
-                                        actions.canOpen(app.packageName) -> Button(
-                                            onClick = { actions.open(app.packageName!!) }, shapes = ButtonDefaults.shapesFor(big),
-                                            modifier = Modifier.weight(1f).height(big),
-                                        ) { BtnLabel(Symbols.OpenInNew, "Open") }
-                                        else -> FilledTonalButton(
-                                            onClick = ::recheck, shapes = ButtonDefaults.shapesFor(big),
-                                            modifier = Modifier.weight(1f).height(big),
-                                        ) { BtnLabel(Symbols.Refresh, "Check again") }
+                                        status == AppStatus.NotInstalled && canInstall -> ActionButton(
+                                            if (s is InstallState.Failed) "Try again" else "Install ${app.latest?.version}", if (s is InstallState.Failed) ActionTone.Retry else ActionTone.Install,
+                                            { actions.install(app) }, Modifier.weight(1f), height = big,
+                                            icon = if (s is InstallState.Failed) Symbols.Replay else Symbols.Download,
+                                        )
+                                        actions.canOpen(app.packageName) -> ActionButton(
+                                            "Open", ActionTone.Update, { actions.open(app.packageName!!) },
+                                            Modifier.weight(1f), height = big, icon = Symbols.OpenInNew,
+                                        )
+                                        else -> ActionButton(
+                                            "Check again", ActionTone.Neutral, ::recheck,
+                                            Modifier.weight(1f), height = big, icon = Symbols.Refresh,
+                                        )
                                     }
-                                    if (installed != null) OutlinedButton(
-                                        onClick = { actions.appInfo(app.packageName!!) }, shapes = ButtonDefaults.shapesFor(big),
-                                        modifier = Modifier.height(big),
-                                    ) { Text("App info", style = ButtonDefaults.textStyleFor(big)) }
+                                    if (installed != null) ActionButton(
+                                        "App info", ActionTone.Neutral, { actions.appInfo(app.packageName!!) },
+                                        height = big, icon = Symbols.Info,
+                                    )
                                 }
                             }
                         }

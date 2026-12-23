@@ -18,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -27,7 +26,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.PathParser
-import dev.hextane.app.ui.components.Symbols
 import dev.hextane.app.ui.components.pageColor
 import kotlinx.coroutines.delay
 import kotlin.math.max
@@ -63,18 +61,16 @@ private class Mark {
 }
 
 /**
- * Launch splash, drawn over the app on a cold start. Minimal and hand-made: the mark's outline is
- * sketched in ink (with a faint second pencil pass trailing it), the shape fills with terracotta
- * while the line turns the same color, then it all fades into the app. About 1.3 s. Skipped when
- * the system's animations are off. Classic draws it in the palette's primary color instead.
+ * Launch splash, drawn over the app on a cold start. Minimal: the mark's outline is traced in the
+ * text color, the shape fills with the accent while the line turns the same color, then it all
+ * fades into the app. About 1.3 s. Skipped when the system's animations are off.
  */
 @Composable
 fun SplashOverlay(onDone: () -> Unit) {
     val context = LocalContext.current
     val c = MaterialTheme.colorScheme
-    val sketch = Symbols.sketch
-    val ink = if (sketch) c.onSurface else c.primary
-    val accent = if (sketch) Color(0xFFD97757) else c.primary
+    val ink = c.onSurface
+    val accent = c.primary
     val bg = pageColor()
 
     val draw = remember { Animatable(0f) }
@@ -82,7 +78,6 @@ fun SplashOverlay(onDone: () -> Unit) {
     val exit = remember { Animatable(0f) }
     val mark = remember { Mark() }
     val seg = remember { Path() }
-    val seg2 = remember { Path() }
     val stroke = remember {
         Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND }
     }
@@ -119,13 +114,6 @@ fun SplashOverlay(onDone: () -> Unit) {
                 nc.drawPath(mark.path, solid)
             }
             val width = 2.4.dp.toPx() / s
-            // Faint second pass, a little behind and a hair off the line: the pencil feel.
-            if (sketch && fill.value < 1f) {
-                mark.trimmed(((draw.value - 0.12f) / 0.88f), seg2)
-                stroke.strokeWidth = width * 0.7f
-                stroke.color = ink.copy(alpha = 0.28f * (1f - fill.value)).toArgb()
-                nc.save(); nc.translate(1.1f / s * 2f, 0.8f / s * 2f); nc.drawPath(seg2, stroke); nc.restore()
-            }
             mark.trimmed(draw.value, seg)
             stroke.strokeWidth = width
             stroke.color = lerp(ink, accent, fill.value).toArgb()

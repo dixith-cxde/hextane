@@ -8,14 +8,12 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -23,15 +21,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.material3.FloatingActionButtonMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,12 +35,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -66,15 +54,27 @@ import androidx.compose.runtime.CompositionLocalProvider
 import dev.hextane.app.ui.apps.AddShortcut
 import dev.hextane.app.ui.apps.AppDetailScreen
 import dev.hextane.app.ui.apps.AppsScreen
-import dev.hextane.app.ui.components.Symbols
-import dev.hextane.app.ui.nav.FloatingNavBar
-import dev.hextane.app.ui.nav.Tab
 import dev.hextane.app.ui.settings.SettingsScreen
 import dev.hextane.app.ui.update.SelfUpdatePrompt
+import dev.hextane.app.ui.nav.FloatingNavBar
+import dev.hextane.app.ui.nav.Tab
+import dev.hextane.app.ui.components.Symbols
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.FloatingActionButtonMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.res.painterResource
 import dev.hextane.app.ui.updates.UpdatesScreen
 import kotlinx.coroutines.launch
 
-/** Full-screen pages shown over the tabs. */
+/** Full-screen pages shown over the tabs, newest last. */
 private sealed interface Overlay {
     data class Add(val url: String = "") : Overlay
     data object Search : Overlay
@@ -92,22 +92,25 @@ fun AppRoot(activity: MainActivity) {
     val apps by hextane.store.apps.collectAsStateWithLifecycle()
     val installed by hextane.store.installed.collectAsStateWithLifecycle()
     val updateCount = apps.count { it.status(installed[it.packageName]) == AppStatus.Update && !it.flag("trackOnly") }
+    val scope = rememberCoroutineScope()
     val tabs = Tab.entries
     val pager = rememberPagerState { tabs.size }
-    val scope = rememberCoroutineScope()
     val pageSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     val bottomPadding = NavClearance + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    fun goTo(tab: Tab) = scope.launch { pager.animateScrollToPage(tab.ordinal, animationSpec = pageSpec) }
     val snackbar = remember { SnackbarHostState() }
 
-    var overlay by remember { mutableStateOf<Overlay?>(null) }
+    var stack by remember { mutableStateOf(listOf<Overlay>()) }
+    fun push(o: Overlay) { stack = stack + o }
+    fun pop() { stack = stack.dropLast(1) }
+    fun replaceTop(o: Overlay) { stack = stack.dropLast(1) + o }
     var showUrlList by rememberSaveable { mutableStateOf(false) }
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     var collapsed by remember { mutableStateOf(false) }
+    var searching by rememberSaveable { mutableStateOf(false) }
 
-    fun goTo(tab: Tab) = scope.launch { pager.animateScrollToPage(tab.ordinal, animationSpec = pageSpec) }
-    fun goToApps() { goTo(Tab.Apps) }
     val showMessage: (String) -> Unit = { msg -> scope.launch { snackbar.showSnackbar(msg) } }
-    val importFile = rememberImportFile { msg -> overlay = null; goToApps(); showMessage(msg) }
+    val importFile = rememberImportFile { msg -> stack = emptyList(); goTo(Tab.Apps); showMessage(msg) }
 
     // First launch (nothing tracked yet): one welcome page. Existing users skip it.
     val prefs = remember { context.getSharedPreferences("store", Context.MODE_PRIVATE) }
@@ -115,7 +118,7 @@ fun AppRoot(activity: MainActivity) {
     val onboardedThisSession = remember { !onboarded }
     fun finishOnboarding() { onboarded = true; prefs.edit().putBoolean("onboarded", true).apply() }
     fun added(message: String) {
-        overlay = null
+        stack = emptyList()
         showUrlList = false
         goTo(Tab.Apps)
         scope.launch { snackbar.showSnackbar(message) }
@@ -123,9 +126,9 @@ fun AppRoot(activity: MainActivity) {
     fun openAdd(shortcut: AddShortcut) {
         menuOpen = false
         when (shortcut) {
-            AddShortcut.Url -> overlay = Overlay.Add()
-            AddShortcut.Search -> overlay = Overlay.Search
-            AddShortcut.Stars -> overlay = Overlay.Stars
+            AddShortcut.Url -> push(Overlay.Add())
+            AddShortcut.Search -> push(Overlay.Search)
+            AddShortcut.Stars -> push(Overlay.Stars)
             AddShortcut.List -> showUrlList = true
             AddShortcut.File -> importFile()
         }
@@ -133,9 +136,9 @@ fun AppRoot(activity: MainActivity) {
 
     // A link shared from another app opens the Add page; a notification opens Updates.
     val shared by activity.sharedUrl.collectAsStateWithLifecycle()
-    LaunchedEffect(shared) { shared?.let { overlay = Overlay.Add(it); activity.sharedUrl.value = null } }
+    LaunchedEffect(shared) { shared?.let { stack = listOf(Overlay.Add(it)); activity.sharedUrl.value = null } }
     val tab by activity.openTab.collectAsStateWithLifecycle()
-    LaunchedEffect(tab) { if (tab == "updates") { overlay = null; goTo(Tab.Updates); activity.openTab.value = null } }
+    LaunchedEffect(tab) { if (tab == "updates") { stack = emptyList(); goTo(Tab.Updates); activity.openTab.value = null } }
 
     // Once there's something to watch, ask (once) for permission to notify about updates.
     val askNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
@@ -158,11 +161,14 @@ fun AppRoot(activity: MainActivity) {
             }
         }
     }
-    LaunchedEffect(pager.currentPage) { collapsed = false }
+    LaunchedEffect(pager.currentPage) { collapsed = false; if (pager.currentPage != 0) searching = false }
 
-    BackHandler(enabled = pager.currentPage != 0 && overlay == null && !menuOpen) { goTo(Tab.Apps) }
+    // Back: closes search, then returns to Apps. Pages (Add, Detail, pickers) handle their own
+    // back and are composed later, so theirs wins.
+    BackHandler(enabled = pager.currentPage != 0 && stack.isEmpty() && !menuOpen) { goTo(Tab.Apps) }
+    BackHandler(enabled = searching && pager.currentPage == 0 && stack.isEmpty()) { searching = false }
 
-    // Pager pages, overlays and onboarding sit in a plain Box: give them the page's content color,
+    // Pages, overlays and onboarding sit in a plain Box: give them the page's content color,
     // or anything without its own Surface falls back to black text in dark mode.
     CompositionLocalProvider(LocalMessage provides showMessage, LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
@@ -173,10 +179,15 @@ fun AppRoot(activity: MainActivity) {
             key = { tabs[it].name },
         ) { page ->
             when (tabs[page]) {
-                Tab.Apps -> AppsScreen(bottomPadding, onOpen = { overlay = Overlay.Detail(it.id) })
+                Tab.Apps -> AppsScreen(
+                    bottomPadding = bottomPadding,
+                    searching = searching,
+                    onSearching = { searching = it },
+                    onOpen = { push(Overlay.Detail(it.id)) },
+                )
                 Tab.Updates -> UpdatesScreen(
                     bottomPadding,
-                    onOpen = { overlay = Overlay.Detail(it.id) },
+                    onOpen = { push(Overlay.Detail(it.id)) },
                     onShowSelfUpdate = { hextane.selfUpdater.dismissed.value = null },
                 )
                 Tab.Settings -> SettingsScreen(bottomPadding)
@@ -234,7 +245,7 @@ fun AppRoot(activity: MainActivity) {
         val slide = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
         val fade = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
         AnimatedContent(
-            targetState = overlay,
+            targetState = stack.lastOrNull(),
             transitionSpec = {
                 (slideInVertically(slide) { it / 5 } + fadeIn(fade)) togetherWith (slideOutVertically(slide) { it / 5 } + fadeOut(fade))
             },
@@ -252,14 +263,15 @@ fun AppRoot(activity: MainActivity) {
                 null -> Unit
                 is Overlay.Add -> AddAppScreen(
                     initialUrl = o.url,
-                    onClose = { overlay = null },
-                    onAdded = { message, id -> added(message); if (id != null) overlay = Overlay.Detail(id) },
+                    onClose = ::pop,
+                    onAdded = { message, id -> added(message); if (id != null) push(Overlay.Detail(id)) },
                 )
-                Overlay.Search -> SearchSourcesScreen(onClose = { overlay = null }, onPick = { overlay = Overlay.Add(it) })
-                Overlay.Stars -> GitHubStarsScreen(onClose = { overlay = null }, onImported = ::added)
-                is Overlay.Detail -> AppDetailScreen(o.id, onClose = { overlay = null })
+                Overlay.Search -> SearchSourcesScreen(onClose = ::pop, onPick = { replaceTop(Overlay.Add(it)) })
+                Overlay.Stars -> GitHubStarsScreen(onClose = ::pop, onImported = ::added)
+                is Overlay.Detail -> AppDetailScreen(o.id, onClose = ::pop)
             }
         }
+
 
         if (showUrlList) ImportUrlListSheet(
             onDismiss = { showUrlList = false },

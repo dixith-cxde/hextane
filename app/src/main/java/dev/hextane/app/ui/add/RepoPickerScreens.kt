@@ -1,6 +1,7 @@
 package dev.hextane.app.ui.add
 
 import dev.hextane.app.ui.components.Symbols
+import dev.hextane.app.ui.components.RoundField
 import androidx.compose.ui.res.painterResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.width
@@ -100,16 +101,14 @@ fun SearchSourcesScreen(
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
             item(key = "query") {
-                OutlinedTextField(
+                RoundField(
                     state = query,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                    label = { Text("App name") },
-                    placeholder = { Text("e.g. weather, podcast, notes") },
-                    leadingIcon = { Icon(painterResource(Symbols.Search), contentDescription = null) },
-                    supportingText = { Text("Searches public GitHub repositories") },
-                    lineLimits = TextFieldLineLimits.SingleLine,
+                    placeholder = "e.g. weather, podcast, notes",
+                    label = "App name",
+                    leadingIcon = Symbols.Search,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     onKeyboardAction = { search() },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
                 )
             }
             results(state, emptyText = "No apps found") { index, count, repo ->
@@ -177,18 +176,19 @@ fun GitHubStarsScreen(
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
         ) {
             item(key = "user") {
-                OutlinedTextField(
+                RoundField(
                     state = user,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                    label = { Text("GitHub username") },
-                    leadingIcon = { Icon(painterResource(Symbols.Person), contentDescription = null) },
-                    trailingIcon = {
-                        IconButton(onClick = ::load) { Icon(painterResource(Symbols.Search), contentDescription = "Load stars") }
-                    },
-                    supportingText = { Text("Only public stars are listed. Pick the ones that ship APKs.") },
-                    lineLimits = TextFieldLineLimits.SingleLine,
+                    placeholder = "Enter a GitHub username",
+                    label = "GitHub username",
+                    leadingIcon = Symbols.Person,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Search),
                     onKeyboardAction = { load() },
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    trailing = {
+                        androidx.compose.material3.FilledIconButton(onClick = ::load, shapes = androidx.compose.material3.IconButtonDefaults.shapes()) {
+                            Icon(painterResource(Symbols.Search), contentDescription = "Load stars", Modifier.size(20.dp))
+                        }
+                    },
                 )
             }
             results(state, emptyText = "No public stars") { index, count, repo ->
@@ -265,16 +265,7 @@ private fun PickerScaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = pageColor(),
         topBar = {
-            MediumFlexibleTopAppBar(
-                title = { Text(title) },
-                navigationIcon = {
-                    IconButton(onClick = onClose, shapes = IconButtonDefaults.shapes()) {
-                        Icon(painterResource(Symbols.ArrowBack), contentDescription = "Back")
-                    }
-                },
-                scrollBehavior = scrollBehavior,
-                colors = pageTopBarColors(),
-            )
+            dev.hextane.app.ui.components.PageBar(title, onClose, scrollBehavior = scrollBehavior)
         },
         bottomBar = { bottomAction?.let { Surface(color = pageColor()) { it() } } },
     ) { inner ->
